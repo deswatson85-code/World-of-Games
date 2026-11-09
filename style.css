@@ -122,17 +122,25 @@ html, body {
 }
 .era-grid { 
     display: grid; 
-    grid-template-columns: 1fr 1fr; 
+    grid-template-columns: repeat(3, 1fr); /* 3 columns wide to fit 7 buttons nicely */
     gap: 5px; 
+    pointer-events: auto; /* Ensures clicks register properly */
 }
 .era-grid button { 
     background: #161b22; 
     color: #8b949e; 
     border: 1px solid #30363d; 
-    padding: 5px;     
+    padding: 6px 4px;    
     font-family: 'Audiowide'; 
     cursor: pointer; 
     font-size: 11px;
+    border-radius: 4px;
+    pointer-events: auto; /* Ensures clicks register properly */
+}
+.era-grid button:hover {
+    background: #30363d;
+    color: #ffffff;
+    border-color: #58a6ff;
 }
 .sidebar-logo { 
     display: block; 

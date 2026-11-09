@@ -1,6 +1,7 @@
 // Global State
 let games = JSON.parse(localStorage.getItem('worldOfGamesData')) || [];
 let filteredGames = [...games];
+let isFiltered = false; // Tracks whether an active filter (search or decade) is applied
 let currentPage = 1;
 let currentBacklogPage = 1; 
 let currentCompletedPage = 1; 
@@ -181,9 +182,12 @@ function renderTable() {
         pBar.style.width = overallPercent + "%";
     }
 
-    let displayList = (document.getElementById('searchInput') && document.getElementById('searchInput').value !== "") 
+    // Use filteredGames if an active filter is toggled on, otherwise show all games
+    let displayList = isFiltered ? filteredGames : games;
+
+    /*let displayList = (document.getElementById('searchInput') && document.getElementById('searchInput').value !== "") 
         ? filteredGames 
-        : games;
+        : games; */
 
     displayList.sort((a, b) => {
         let nameA = (a[1] || "").toLowerCase();
@@ -967,3 +971,77 @@ window.onload = function() {
     const savedTime = localStorage.getItem('lastBackupSavedTime');
     if (savedTime) updateBackupDisplay(savedTime);
 };
+// Function to pick a random game from your Backlog
+function pickRandomBacklog() {
+    if (!games || games.length === 0) {
+        alert("No games in the database!");
+        return;
+    }
+
+    // Filter games where status (index 11) is "Backlog"
+    const backlogGames = games.filter(g => g[11] && g[11].trim() === "Backlog");
+    
+    if (backlogGames.length === 0) {
+        alert("No games found with 'Backlog' status!");
+        return;
+    }
+
+    // Pick a random game from the backlog array
+    const randomIndex = Math.floor(Math.random() * backlogGames.length);
+    const selectedGame = backlogGames[randomIndex];
+
+    // Show it in the sidebar mission display box
+    const displayDiv = document.getElementById('randomPickDisplay');
+    const nameDiv = document.getElementById('pickedGameName');
+    if (displayDiv && nameDiv) {
+        nameDiv.innerText = selectedGame[1];
+        displayDiv.style.display = 'block';
+    }
+
+    // Automatically search for the picked game so it pops up in the main table
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) {
+        searchInput.value = selectedGame[1];
+        handleSearch();
+    }
+}
+
+// Function to filter games by decade buttons in the sidebar
+function filterByDecade(startYear, endYear) {
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) searchInput.value = '';
+
+    filteredGames = games.filter(g => {
+        const year = parseInt(g[2]);
+        return !isNaN(year) && year >= startYear && year <= endYear;
+    });
+
+    isFiltered = true; // Mark filter as active
+    currentPage = 1;
+    renderTable();
+}
+
+function handleSearch() {
+    const term = document.getElementById('searchInput').value.toLowerCase();
+    if (!term) {
+        isFiltered = false;
+        filteredGames = [...games];
+    } else {
+        filteredGames = games.filter(g => 
+            g.some(cell => cell && cell.toString().toLowerCase().includes(term))
+        );
+        isFiltered = true;
+    }
+    currentPage = 1;
+    renderTable();
+}
+
+function resetSearch() {
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) searchInput.value = '';
+    
+    filteredGames = [...games];
+    isFiltered = false; // Turn off active filter
+    currentPage = 1;
+    renderTable();
+}
