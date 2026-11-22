@@ -8,6 +8,7 @@ let currentCompletedPage = 1;
 const rowsPerPage = 25;
 let backupCounter = 0;
 let sortAsc = true;
+let pickedGameIndex = -1;
 
 // Check if the URL has a filter command when the page loads
 window.addEventListener('DOMContentLoaded', () => {
@@ -971,39 +972,94 @@ window.onload = function() {
     const savedTime = localStorage.getItem('lastBackupSavedTime');
     if (savedTime) updateBackupDisplay(savedTime);
 };
-// Function to pick a random game from your Backlog
+function showPickedMission(chosenGame) {
+    pickedGameIndex = games.findIndex(g => g === chosenGame);
+
+    const displayDiv = document.getElementById('randomPickDisplay');
+    const nameDiv = document.getElementById('pickedGameName');
+    const startBtn = document.getElementById('startPickedGameBtn');
+
+    if (displayDiv && nameDiv) {
+        const statusTag = chosenGame[11] ? ` • ${chosenGame[11]}` : "";
+        nameDiv.innerText = `${chosenGame[1]} (${chosenGame[4] || 'Genre'}${statusTag})`;
+        displayDiv.style.display = 'block';
+    }
+
+    if (startBtn) {
+        const isAlreadyPlaying = chosenGame[11] && chosenGame[11].trim().toLowerCase() === "playing";
+        startBtn.innerText = isAlreadyPlaying ? "✓ NOW PLAYING" : "▶ START PLAYING";
+        startBtn.disabled = isAlreadyPlaying;
+        startBtn.style.opacity = isAlreadyPlaying ? "0.7" : "1";
+    }
+
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) searchInput.value = '';
+
+    filteredGames = [chosenGame];
+    isFiltered = true;
+    currentPage = 1;
+    renderTable();
+}
+
 function pickRandomBacklog() {
     if (!games || games.length === 0) {
         alert("No games in the database!");
         return;
     }
 
-    // Filter games where status (index 11) is "Backlog"
-    const backlogGames = games.filter(g => g[11] && g[11].trim() === "Backlog");
-    
+    const backlogGames = games.filter(g => g[11] && g[11].trim().toLowerCase() === "backlog");
     if (backlogGames.length === 0) {
         alert("No games found with 'Backlog' status!");
         return;
     }
 
-    // Pick a random game from the backlog array
     const randomIndex = Math.floor(Math.random() * backlogGames.length);
-    const selectedGame = backlogGames[randomIndex];
+    showPickedMission(backlogGames[randomIndex]);
+}
 
-    // Show it in the sidebar mission display box
-    const displayDiv = document.getElementById('randomPickDisplay');
-    const nameDiv = document.getElementById('pickedGameName');
-    if (displayDiv && nameDiv) {
-        nameDiv.innerText = selectedGame[1];
-        displayDiv.style.display = 'block';
+function pickRandomByGenre() {
+    if (!games || games.length === 0) {
+        alert("No games in the database!");
+        return;
     }
 
-    // Automatically search for the picked game so it pops up in the main table
-    const searchInput = document.getElementById('searchInput');
-    if (searchInput) {
-        searchInput.value = selectedGame[1];
-        handleSearch();
+    const genreSelect = document.getElementById('randomGenreSelect');
+    const backlogOnlyEl = document.getElementById('genreBacklogOnly');
+
+    const selectedGenre = genreSelect ? genreSelect.value.trim().toLowerCase() : "";
+    const backlogOnly = backlogOnlyEl ? backlogOnlyEl.checked : false;
+
+    const matchingGames = games.filter(g => {
+        const matchesGenre = !selectedGenre || (g[4] && g[4].toString().trim().toLowerCase() === selectedGenre);
+        const matchesStatus = !backlogOnly || (g[11] && g[11].toString().trim().toLowerCase() === "backlog");
+        return matchesGenre && matchesStatus;
+    });
+
+    if (matchingGames.length === 0) {
+        const genreLabel = genreSelect && genreSelect.value ? genreSelect.value : "Any Genre";
+        const statusLabel = backlogOnly ? " in Backlog" : "";
+        alert(`No games found for ${genreLabel}${statusLabel}!`);
+        return;
     }
+
+    const randomIndex = Math.floor(Math.random() * matchingGames.length);
+    showPickedMission(matchingGames[randomIndex]);
+}
+
+function markPickedAsPlaying() {
+    if (pickedGameIndex === -1 || !games[pickedGameIndex]) {
+        alert("Pick a random game first!");
+        return;
+    }
+
+    // Update status (index 11) to "Playing" and persist to localStorage
+    games[pickedGameIndex][11] = "Playing";
+    localStorage.setItem('worldOfGamesData', JSON.stringify(games));
+
+    // Refresh mission box, sidebar counters, and table view
+    showPickedMission(games[pickedGameIndex]);
+    updateSidebarStats();
+    triggerFlash(games[pickedGameIndex][1]);
 }
 
 // Function to filter games by decade buttons in the sidebar

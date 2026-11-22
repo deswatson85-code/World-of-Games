@@ -35,6 +35,9 @@
                 <div id="randomPickDisplay" style="margin-top: 10px; display: none; padding: 8px; background: rgba(245, 158, 11, 0.1); border: 1px dashed #f59e0b; border-radius: 4px;">
                     <div style="font-size: 10px; color: #f59e0b; font-family: 'Audiowide';">CURRENT MISSION:</div>
                     <div id="pickedGameName" style="font-size: 13px; color: #ffffff; font-weight: bold; margin-top: 2px;"></div>
+                    <button type="button" id="startPickedGameBtn" onclick="markPickedAsPlaying()" style="margin-top: 8px; width: 100%; background: #2ea44f; color: #ffffff; border: none; border-radius: 4px; padding: 6px 8px; font-family: 'Audiowide', cursive; font-size: 11px; cursor: pointer;">
+                       ▶ START PLAYING
+                    </button>
                 </div>
 
                 <div class="progress-section">
@@ -169,6 +172,33 @@
                 <button id="addBtn" class="btn-add" onclick="addGame()">Save to Local Memory</button>
                 <button id="updateBtn" class="btn-update" onclick="updateGame()" style="display:none;">Update Entry</button>
                 <button id="randomBtn" class="btn-random" onclick="pickRandomBacklog()">🎲 PICK RANDOM BACKLOG</button>
+                <div class="form-group" style="margin-top: 12px;">
+    <label>Random Genre</label>
+    <select id="randomGenreSelect">
+        <option value="">-- Any Genre --</option>
+        <option value="Adventure">Adventure</option>
+        <option value="Educational">Educational</option>
+        <option value="Driving">Driving</option>
+        <option value="Fighting">Fighting</option>
+        <option value="Platformer">Platformer</option>
+        <option value="Puzzle">Puzzle</option>
+        <option value="Other">Other</option>
+        <option value="Racing">Racing</option>
+        <option value="Role Playing">Role Playing</option>
+        <option value="Shooter">Shooter</option>
+        <option value="Simulation">Simulation</option>
+        <option value="Sports">Sports</option>
+        <option value="Strategy">Strategy</option>
+        <option value="Survival">Survival</option>
+    </select>
+</div>
+<label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 8px; font-size: 11px; color: #c9d1d9;">
+    <input type="checkbox" id="genreBacklogOnly" style="width: auto; height: auto;" checked>
+    <span>Backlog Only (Unplayed)</span>
+</label>
+<button type="button" id="randomGenreBtn" class="btn-random" onclick="pickRandomByGenre()">
+    🎲 PICK RANDOM BY GENRE
+</button>
 
                 <div class="era-section" style="margin-top: 15px;">
                     <div style="font-family: 'Audiowide'; color: #8b949e; font-size: 11px; margin-bottom: 10px; letter-spacing: 1px;">BROWSE BY ERA</div>
