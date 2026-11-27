@@ -9,6 +9,33 @@ const rowsPerPage = 25;
 let backupCounter = 0;
 let sortAsc = true;
 let pickedGameIndex = -1;
+const EP_STORAGE_KEY = 'wog_episode_tracker_v1';
+const GAME_UID_STORAGE_KEY = 'wog_game_uid_map_v1';
+let activeEpisodeGameId = null;
+let activeEpisodeGameTitle = '';
+let activeEpisodeFilter = 'all';
+
+function loadGameUidMap() {
+    try {
+        return JSON.parse(localStorage.getItem(GAME_UID_STORAGE_KEY) || '{}') || {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveGameUidMap(map) {
+    localStorage.setItem(GAME_UID_STORAGE_KEY, JSON.stringify(map));
+}
+
+function getGameUniqueId(game, fallbackIndex = 0) {
+    const uidMap = loadGameUidMap();
+    const signature = `${game[0] || ''}::${game[1] || ''}::${game[2] || ''}::${fallbackIndex}`;
+    if (!uidMap[signature]) {
+        uidMap[signature] = 'uid_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        saveGameUidMap(uidMap);
+    }
+    return uidMap[signature];
+}
 
 // Check if the URL has a filter command when the page loads
 window.addEventListener('DOMContentLoaded', () => {
@@ -163,7 +190,7 @@ function updateSidebarStats() {
 }
 function renderTable() {
     const tableBody = document.getElementById('tableBody');
-    if (!tableBody) return; 
+    if (!tableBody) return;
     tableBody.innerHTML = "";
 
     const total = games.length;
@@ -172,7 +199,7 @@ function renderTable() {
 
     if (document.getElementById('gameCounter')) document.getElementById('gameCounter').innerText = total;
     if (document.getElementById('completedCounter')) document.getElementById('completedCounter').innerText = completedCount;
-    if (document.getElementById('backlogCounter')) document.getElementById('backlogCounter').innerText = backlogCount; 
+    if (document.getElementById('backlogCounter')) document.getElementById('backlogCounter').innerText = backlogCount;
 
     const pPercent = document.getElementById('progressPercent');
     const pBar = document.getElementById('overallProgressBar');
@@ -183,12 +210,7 @@ function renderTable() {
         pBar.style.width = overallPercent + "%";
     }
 
-    // Use filteredGames if an active filter is toggled on, otherwise show all games
     let displayList = isFiltered ? filteredGames : games;
-
-    /*let displayList = (document.getElementById('searchInput') && document.getElementById('searchInput').value !== "") 
-        ? filteredGames 
-        : games; */
 
     displayList.sort((a, b) => {
         let nameA = (a[1] || "").toLowerCase();
@@ -202,23 +224,21 @@ function renderTable() {
 
     pageItems.forEach((game, i) => {
         const row = document.createElement('tr');
-
         const realIndex = games.findIndex(g => g === game);
-        
+
         const launchesArray = (game[6] || '').toString().split(',').filter(Boolean);
         const launchesHtml = launchesArray.length > 0
-        ? launchesArray.join('<br>')
-        : '-';
-        
+            ? launchesArray.join('<br>')
+            : '-';
 
         const platformsArray = (game[7] || '').toString().split(', ').filter(Boolean);
-        const platformsHtml = platformsArray.length > 0 
-            ? platformsArray.map(p => `<div style="padding: 2px 0;">${p}</div>`).join('') 
+        const platformsHtml = platformsArray.length > 0
+            ? platformsArray.map(p => `<div style="padding: 2px 0;">${p}</div>`).join('')
             : '';
 
         const datesArray = (game[8] || '').toString().split(', ').filter(Boolean);
-        const datesHtml = datesArray.length > 0 
-            ? datesArray.map(d => `<div style="padding: 2px 0;">${d}</div>`).join('') 
+        const datesHtml = datesArray.length > 0
+            ? datesArray.map(d => `<div style="padding: 2px 0;">${d}</div>`).join('')
             : '';
 
         const totalAchStr = (game[9] || '0').toString();
@@ -248,8 +268,21 @@ function renderTable() {
         if (!achievementsHtml) {
             achievementsHtml = `<span style="color: #484f58;">—</span>`;
         }
-
-        const statusClass = game[11] === 'Playing' ? 'btn-status-playing' : game[11] === 'Backlog' ? 'btn-status-backlog' : '';
+        let epLabel = '+ EPS';
+        const gameUid = getGameUniqueId(game, realIndex);
+        try {
+            const epProg = getEpisodeEntry(gameUid);
+            const epCount = epProg && Array.isArray(epProg.levels) ? epProg.levels.length : 0;
+            const epDone = epProg && Array.isArray(epProg.levels)
+                ? epProg.levels.filter(l => l.status === 'completed').length
+                : 0;
+            if (epCount > 0) {
+                epLabel = `EPS (${epDone}/${epCount})`;
+            }
+        } catch (err) {
+            // Keep default '+ EPS' label
+        }
+        
 
         row.innerHTML = `
             <td style="color: var(--year-color); vertical-align: middle;">${start + i + 1}</td>
@@ -266,18 +299,16 @@ function renderTable() {
             <td class="action-buttons-cell">
                 <button class="btn-action btn-edit" onclick="prepareEdit(${realIndex})">EDIT</button>
                 <button class="btn-action btn-copy" onclick="duplicateGame(${realIndex})">COPY</button>
-                
-                <button class="btn-action btn-series" onclick="quickFilter('${game[5]}')">+SERIES</button>
+                <button class="btn-action btn-eps" data-epid="${gameUid}" data-eptitle="${encodeURIComponent(game[1] || 'Game')}" onclick="openEpisodeDrawerFromBtn(this)">${epLabel}</button>
                 <button class="btn-action btn-del" onclick="deleteGame(${realIndex})">DEL</button>
             </td>
         `;
 
         tableBody.appendChild(row);
-    });   
+    });
 
     setupPagination(displayList.length);
 }
-
 function duplicateGame(index) {
     const original = games[index];
     const duplicate = [...original]; 
@@ -623,18 +654,22 @@ function clearForm() {
 }
 
 function exportData() {
-    const dataStr = JSON.stringify(games, null, 2);
-    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-    
-    const exportFileDefaultName = 'game_archive_backup.json';
+    const episodeProgress = JSON.parse(localStorage.getItem('wog_episode_tracker_v1') || '{}');
+    const payload = {
+        games: games,
+        episodeProgress: episodeProgress
+    };
+
+    const dataStr = JSON.stringify(payload, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+
     const linkElement = document.createElement('a');
     linkElement.setAttribute('href', dataUri);
-    linkElement.setAttribute('download', exportFileDefaultName);
+    linkElement.setAttribute('download', 'game_archive_backup.json');
     linkElement.click();
 
     const now = new Date();
     const timeString = now.toLocaleDateString() + " at " + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    
     localStorage.setItem('lastBackupSavedTime', timeString);
     updateBackupDisplay(timeString);
 }
@@ -659,21 +694,40 @@ function updateBackupDisplay(timeString) {
 }
 
 function importData(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
     const reader = new FileReader();
     reader.onload = function(e) {
         try {
-            const importedGames = JSON.parse(e.target.result);
-            if (Array.isArray(importedGames)) {
-                games = importedGames;
-                localStorage.setItem('worldOfGamesData', JSON.stringify(games));
-                renderTable();
-                alert("Backup restored successfully!");
+            const parsed = JSON.parse(e.target.result);
+
+            // Supports both the new combined format and legacy array-only backups
+            if (Array.isArray(parsed)) {
+                games = parsed;
+            } else if (parsed && Array.isArray(parsed.games)) {
+                games = parsed.games;
+                if (parsed.episodeProgress && typeof parsed.episodeProgress === 'object') {
+                    localStorage.setItem('wog_episode_tracker_v1', JSON.stringify(parsed.episodeProgress));
+                }
+            } else {
+                alert("Error: This is not a valid backup file.");
+                return;
             }
+
+            localStorage.setItem('worldOfGamesData', JSON.stringify(games));
+            filteredGames = [...games];
+            isFiltered = false;
+            currentPage = 1;
+            renderTable();
+            updateSidebarStats();
+            alert("Backup restored successfully!");
         } catch (err) {
             alert("Error: This is not a valid backup file.");
         }
+        event.target.value = '';
     };
-    reader.readAsText(event.target.files[0]);
+    reader.readAsText(file);
 }
 
 function triggerFlash(gameName) {
@@ -824,6 +878,9 @@ function renderCompleted() {
         const earnedAchStr = (game[10] || '0').toString();
         const totalAch = parseInt(totalAchStr) || 0;
         const earnedAch = parseInt(earnedAchStr) || 0;
+
+        const stableGameId = `${game[1] || 'Untitled'}__${game[2] || ''}__${game[7] || ''}`;
+        const safeGameKey = encodeURIComponent(stableGameId);
         
         // Centered fallback dash for the progress column when no achievements exist
         let achHtml = '<div style="text-align: center; color: #484f58;">—</div>';
@@ -971,6 +1028,10 @@ window.onload = function() {
 
     const savedTime = localStorage.getItem('lastBackupSavedTime');
     if (savedTime) updateBackupDisplay(savedTime);
+    const yearEl = document.getElementById('copyrightYear');
+if (yearEl) {
+    yearEl.innerText = new Date().getFullYear();
+}
 };
 function showPickedMission(chosenGame) {
     pickedGameIndex = games.findIndex(g => g === chosenGame);
@@ -1100,4 +1161,213 @@ function resetSearch() {
     isFiltered = false; // Turn off active filter
     currentPage = 1;
     renderTable();
+}
+
+
+function loadEpisodeStore() {
+    try {
+        const parsed = JSON.parse(localStorage.getItem(EP_STORAGE_KEY) || '{}');
+        return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+        return {};
+    }
+}
+
+function saveEpisodeStore(store) {
+    localStorage.setItem(EP_STORAGE_KEY, JSON.stringify(store));
+}
+
+function getEpisodeEntry(gameId) {
+    if (!gameId) return { dateStarted: '', dateFinished: '', levels: [] };
+    const store = loadEpisodeStore();
+    const entry = store[gameId];
+    if (!entry) {
+        return { dateStarted: '', dateFinished: '', levels: [] };
+    }
+    return {
+        dateStarted: entry.dateStarted || '',
+        dateFinished: entry.dateFinished || '',
+        levels: Array.isArray(entry.levels) ? entry.levels.map(l => ({ ...l })) : []
+    };
+}
+
+function openEpisodeDrawerFromBtn(btnEl) {
+    if (!btnEl) return;
+    const gameId = btnEl.getAttribute('data-epid');
+    const encodedTitle = btnEl.getAttribute('data-eptitle') || '';
+    let gameTitle = 'Game';
+    try {
+        gameTitle = decodeURIComponent(encodedTitle) || 'Game';
+    } catch (e) {
+        gameTitle = encodedTitle || 'Game';
+    }
+    openEpisodeDrawer(gameId, gameTitle);
+}
+
+function openEpisodeDrawer(gameId, gameTitle = 'Game') {
+    if (!gameId) return;
+
+    activeEpisodeGameId = gameId;
+    activeEpisodeGameTitle = gameTitle;
+    activeEpisodeFilter = 'all';
+
+    document.querySelectorAll('.ep-filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-epfilter') === 'all');
+    });
+
+    const entry = getEpisodeEntry(activeEpisodeGameId);
+    const titleEl = document.getElementById('epDrawerTitle');
+    const startEl = document.getElementById('epDateStarted');
+    const endEl = document.getElementById('epDateFinished');
+    const backdropEl = document.getElementById('epDrawerBackdrop');
+    const panelEl = document.getElementById('epDrawerPanel');
+
+    if (titleEl) titleEl.textContent = activeEpisodeGameTitle;
+    if (startEl) startEl.value = entry.dateStarted;
+    if (endEl) endEl.value = entry.dateFinished;
+
+    renderEpisodeDrawer();
+
+    if (backdropEl) backdropEl.classList.add('is-open');
+    if (panelEl) panelEl.classList.add('is-open');
+}
+
+function closeEpisodeDrawer() {
+    const backdropEl = document.getElementById('epDrawerBackdrop');
+    const panelEl = document.getElementById('epDrawerPanel');
+    if (backdropEl) backdropEl.classList.remove('is-open');
+    if (panelEl) panelEl.classList.remove('is-open');
+    activeEpisodeGameId = null;
+    activeEpisodeGameTitle = '';
+    renderTable();
+}
+
+function setEpisodeFilter(filterName) {
+    activeEpisodeFilter = filterName;
+    document.querySelectorAll('.ep-filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-epfilter') === filterName);
+    });
+    renderEpisodeDrawer();
+}
+
+function updateEpisodeMetaDates() {
+    if (!activeEpisodeGameId) return;
+    const store = loadEpisodeStore();
+    const current = getEpisodeEntry(activeEpisodeGameId);
+    const startEl = document.getElementById('epDateStarted');
+    const endEl = document.getElementById('epDateFinished');
+    current.dateStarted = startEl ? startEl.value.trim() : '';
+    current.dateFinished = endEl ? endEl.value.trim() : '';
+    store[activeEpisodeGameId] = current;
+    saveEpisodeStore(store);
+}
+
+function addEpisodeItem(event) {
+    event.preventDefault();
+    if (!activeEpisodeGameId) return;
+
+    const numEl = document.getElementById('epNewNum');
+    const titleEl = document.getElementById('epNewTitle');
+    const title = titleEl ? titleEl.value.trim() : '';
+    if (!title) return;
+
+    const store = loadEpisodeStore();
+    const current = getEpisodeEntry(activeEpisodeGameId);
+    const maxNum = current.levels.reduce((m, item) => Math.max(m, Number(item.num) || 0), 0);
+    const parsedNum = numEl && numEl.value.trim() !== '' ? parseInt(numEl.value, 10) : maxNum + 1;
+
+    current.levels.push({
+        id: 'ep_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+        num: isNaN(parsedNum) ? maxNum + 1 : parsedNum,
+        title,
+        status: 'pending'
+    });
+
+    store[activeEpisodeGameId] = current;
+    saveEpisodeStore(store);
+
+    if (numEl) numEl.value = '';
+    if (titleEl) titleEl.value = '';
+    renderEpisodeDrawer();
+}
+
+function toggleEpisodeItem(levelId) {
+    if (!activeEpisodeGameId) return;
+    const store = loadEpisodeStore();
+    const current = getEpisodeEntry(activeEpisodeGameId);
+
+    current.levels = current.levels.map(lvl => {
+        if (lvl.id === levelId) {
+            return { ...lvl, status: lvl.status === 'completed' ? 'pending' : 'completed' };
+        }
+        return lvl;
+    });
+
+    store[activeEpisodeGameId] = current;
+    saveEpisodeStore(store);
+    renderEpisodeDrawer();
+}
+
+function deleteEpisodeItem(levelId) {
+    if (!activeEpisodeGameId) return;
+    const store = loadEpisodeStore();
+    const current = getEpisodeEntry(activeEpisodeGameId);
+    current.levels = current.levels.filter(lvl => lvl.id !== levelId);
+    store[activeEpisodeGameId] = current;
+    saveEpisodeStore(store);
+    renderEpisodeDrawer();
+}
+
+function renderEpisodeDrawer() {
+    if (!activeEpisodeGameId) return;
+    const entry = getEpisodeEntry(activeEpisodeGameId);
+    const total = entry.levels.length;
+    const done = entry.levels.filter(l => l.status === 'completed').length;
+    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+    const summaryEl = document.getElementById('epDrawerSummary');
+    const fillEl = document.getElementById('epProgressFill');
+    const numInputEl = document.getElementById('epNewNum');
+    const listEl = document.getElementById('epDrawerList');
+    const emptyEl = document.getElementById('epDrawerEmpty');
+
+    if (summaryEl) summaryEl.textContent = `${done} / ${total} Completed (${pct}%)`;
+    if (fillEl) fillEl.style.width = `${pct}%`;
+
+    const maxNum = entry.levels.reduce((m, item) => Math.max(m, Number(item.num) || 0), 0);
+    if (numInputEl) numInputEl.placeholder = String(maxNum + 1);
+
+    const visibleItems = entry.levels.filter(lvl => {
+        if (activeEpisodeFilter === 'completed') return lvl.status === 'completed';
+        if (activeEpisodeFilter === 'pending') return lvl.status !== 'completed';
+        return true;
+    });
+
+    if (!listEl || !emptyEl) return;
+    listEl.innerHTML = '';
+
+    if (visibleItems.length === 0) {
+        emptyEl.style.display = 'block';
+        return;
+    }
+    emptyEl.style.display = 'none';
+
+    visibleItems.forEach(lvl => {
+        const isDone = lvl.status === 'completed';
+        const row = document.createElement('div');
+        row.className = 'ep-row';
+        row.innerHTML = `
+            <div class="ep-row-left">
+                <span class="ep-row-num">${lvl.num}</span>
+                <span class="ep-row-title ${isDone ? 'is-done' : ''}">${lvl.title}</span>
+            </div>
+            <div class="ep-row-actions">
+                <button type="button" class="ep-status-btn ${isDone ? 'is-done' : ''}" onclick="toggleEpisodeItem('${lvl.id}')" title="Toggle status">
+                    ${isDone ? '✔' : '⚠'}
+                </button>
+                <button type="button" class="btn-action btn-del" onclick="deleteEpisodeItem('${lvl.id}')">DEL</button>
+            </div>
+        `;
+        listEl.appendChild(row);
+    });
 }

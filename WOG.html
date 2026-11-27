@@ -255,8 +255,59 @@
                 </table>
             </div>
             <div id="pagination" class="pagination"></div>
+            
+            <footer class="site-footer">
+                &copy; <span id="copyrightYear">2026</span> OFI Productions. All Rights Reserved.
+            </footer>
         </main>
+        
     </div>
+    <!-- Slide-Over Episode / Level Tracker Drawer -->
+<div id="epDrawerBackdrop" class="ep-drawer-backdrop" onclick="closeEpisodeDrawer()"></div>
+
+<aside id="epDrawerPanel" class="ep-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="epDrawerTitle">
+    <div class="ep-drawer-header">
+        <div>
+            <div class="ep-drawer-kicker">EPISODE &amp; LEVEL TRACKER</div>
+            <h2 id="epDrawerTitle" class="ep-drawer-title">Game Title</h2>
+            <div id="epDrawerSummary" class="ep-drawer-sub">0 / 0 Completed (0%)</div>
+        </div>
+        <button type="button" class="ep-close-btn" onclick="closeEpisodeDrawer()" aria-label="Close drawer">✕</button>
+    </div>
+
+    <div class="ep-drawer-dates">
+        <div class="ep-date-field">
+            <label for="epDateStarted">Started</label>
+            <input type="text" id="epDateStarted" placeholder="e.g. 26 November 2026" onchange="updateEpisodeMetaDates()">
+        </div>
+        <div class="ep-date-field">
+            <label for="epDateFinished">Finished</label>
+            <input type="text" id="epDateFinished" placeholder="In progress" onchange="updateEpisodeMetaDates()">
+        </div>
+    </div>
+
+    <div class="ep-drawer-filters">
+        <button type="button" class="ep-filter-pill active" data-epfilter="all" onclick="setEpisodeFilter('all')">All</button>
+        <button type="button" class="ep-filter-pill" data-epfilter="completed" onclick="setEpisodeFilter('completed')">Done</button>
+        <button type="button" class="ep-filter-pill" data-epfilter="pending" onclick="setEpisodeFilter('pending')">Pending</button>
+    </div>
+
+    <div class="ep-drawer-body">
+        <div class="ep-progress-track">
+            <div id="epProgressFill" class="ep-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="epDrawerList" class="ep-list"></div>
+        <div id="epDrawerEmpty" class="ep-empty" style="display: none;">
+            No episodes or levels added for this game yet.
+        </div>
+    </div>
+
+    <form id="epAddForm" class="ep-drawer-footer" onsubmit="addEpisodeItem(event)">
+        <input type="number" id="epNewNum" class="ep-num-input" placeholder="#" aria-label="Episode number">
+        <input type="text" id="epNewTitle" class="ep-title-input" placeholder="Add episode or level (e.g. Episode 1 | Opening)" required>
+        <button type="submit" class="btn-action btn-status">+ ADD</button>
+    </form>
+</aside>
     <script src="script.js"></script>
 </body>
 </html>
