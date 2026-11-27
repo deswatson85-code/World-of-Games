@@ -228,7 +228,7 @@ body.theme-neon {
     border-spacing: 0;
     margin-bottom: 20px;
     width: 100%;
-    width: 100%;
+    table-layout: fixed;
     border-collapse: collapse;
 }
 #gameTable th , #gameTable td{
@@ -346,13 +346,15 @@ img {
             width: 100%; 
             display: none; 
         }        
-        .table-container { 
-            position: relative;
-            overflow-y: auto;
-            max-height: calc(100vh - 15px);
-            /*flex-grow: 1; 
-            overflow-x: auto; */
-        }
+        .table-container {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto !important;
+            overflow-y: visible;
+            padding-bottom: 20px;
+            margin-bottom: 20px;
+            box-sizing: border-box;
+        }   
         
         .header-actions {
             display: flex; 
@@ -1296,9 +1298,24 @@ table td, table th {
 /* Center-align specific columns if needed (e.g., Progress and Status) */
 #gameTable th:nth-child(10),
 #gameTable td:nth-child(10),
+/* Compact STAT column (11th) */
 #gameTable th:nth-child(11),
 #gameTable td:nth-child(11) {
-    text-align: center;
+    width: 72px !important;
+    min-width: 72px !important;
+    max-width: 72px !important;
+    padding-left: 4px !important;
+    padding-right: 4px !important;
+    font-size: 10px !important;
+    text-align: center !important;
+}
+/* 12th column = ACTIONS */
+/* Give ACTIONS column (12th) room for longer EPS labels + DEL */
+#gameTable th:last-child,
+#gameTable td:last-child {
+    width: 245px !important;
+    min-width: 245px !important;
+    white-space: nowrap !important;
 }
 /* 1. Stretch the table to fill 100% of the screen width */
 table, #gameTable {
@@ -1574,4 +1591,11 @@ table td:last-child {
 .ep-title-input {
     flex: 1;
     min-width: 0;
+}
+.action-buttons-cell {
+white-space: nowrap;}
+
+.action-buttons-cell .btn-action {
+    padding: 0 6px !important;
+    font-size: 9px !important;
 }
