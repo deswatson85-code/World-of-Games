@@ -28,13 +28,28 @@ function saveGameUidMap(map) {
 }
 
 function getGameUniqueId(game, fallbackIndex = 0) {
+    if (!Array.isArray(game)) return 'uid_unknown_' + fallbackIndex;
+
     const uidMap = loadGameUidMap();
-    const signature = `${game[0] || ''}::${game[1] || ''}::${game[2] || ''}::${fallbackIndex}`;
-    if (!uidMap[signature]) {
-        uidMap[signature] = 'uid_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-        saveGameUidMap(uidMap);
+    // Use name + year + publisher/platform so it stays stable even if row index changes
+    const baseSig = `${(game[1] || '').trim()}::${(game[2] || '').trim()}::${(game[3] || '').trim()}::${(game[7] || '').trim()}`;
+
+    if (uidMap[baseSig]) {
+        return uidMap[baseSig];
     }
-    return uidMap[signature];
+
+    // Legacy fallback: check if an older index-based signature exists for this row
+    const legacySig = `${game[0] || ''}::${game[1] || ''}::${game[2] || ''}`;
+    if (uidMap[legacySig]) {
+        uidMap[baseSig] = uidMap[legacySig];
+        saveGameUidMap(uidMap);
+        return uidMap[baseSig];
+    }
+
+    const newUid = 'uid_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    uidMap[baseSig] = newUid;
+    saveGameUidMap(uidMap);
+    return newUid;
 }
 
 // Check if the URL has a filter command when the page loads
@@ -654,10 +669,12 @@ function clearForm() {
 }
 
 function exportData() {
-    const episodeProgress = JSON.parse(localStorage.getItem('wog_episode_tracker_v1') || '{}');
+    const episodeProgress = loadEpisodeStore();
+    const gameUidMap = loadGameUidMap();
     const payload = {
         games: games,
-        episodeProgress: episodeProgress
+        episodeProgress: episodeProgress,
+        gameUidMap: gameUidMap
     };
 
     const dataStr = JSON.stringify(payload, null, 2);
@@ -693,6 +710,21 @@ function updateBackupDisplay(timeString) {
     }
 }
 
+
+
+function triggerFlash(gameName) {
+    setTimeout(() => {
+        const rows = document.querySelectorAll('#tableBody tr');
+        rows.forEach(row => {
+            if (row.cells[1] && row.cells[1].textContent === gameName) {
+                row.classList.add('flash-row');
+                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                
+                setTimeout(() => row.classList.remove('flash-row'), 2000);
+            }
+        });
+    }, 100);
+}
 function importData(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -702,13 +734,20 @@ function importData(event) {
         try {
             const parsed = JSON.parse(e.target.result);
 
-            // Supports both the new combined format and legacy array-only backups
             if (Array.isArray(parsed)) {
                 games = parsed;
             } else if (parsed && Array.isArray(parsed.games)) {
                 games = parsed.games;
+
+                if (parsed.gameUidMap && typeof parsed.gameUidMap === 'object') {
+                    const mergedUidMap = { ...loadGameUidMap(), ...parsed.gameUidMap };
+                    saveGameUidMap(mergedUidMap);
+                }
+
                 if (parsed.episodeProgress && typeof parsed.episodeProgress === 'object') {
-                    localStorage.setItem('wog_episode_tracker_v1', JSON.stringify(parsed.episodeProgress));
+                    const existingEp = loadEpisodeStore();
+                    const mergedEp = { ...existingEp, ...parsed.episodeProgress };
+                    saveEpisodeStore(mergedEp);
                 }
             } else {
                 alert("Error: This is not a valid backup file.");
@@ -728,20 +767,6 @@ function importData(event) {
         event.target.value = '';
     };
     reader.readAsText(file);
-}
-
-function triggerFlash(gameName) {
-    setTimeout(() => {
-        const rows = document.querySelectorAll('#tableBody tr');
-        rows.forEach(row => {
-            if (row.cells[1] && row.cells[1].textContent === gameName) {
-                row.classList.add('flash-row');
-                row.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                
-                setTimeout(() => row.classList.remove('flash-row'), 2000);
-            }
-        });
-    }, 100);
 }
 
 function addPlatformRow(data = {}) {
