@@ -340,17 +340,31 @@ function quickFilter(value) {
 }
 
 function handleSearch() {
-    const term = document.getElementById('searchInput').value.toLowerCase();
-    filteredGames = games.filter(g => 
-        g.some(cell => cell && cell.toString().toLowerCase().includes(term))
-    );
+    const inputEl = document.getElementById('searchInput');
+    const term = inputEl ? inputEl.value.trim().toLowerCase() : '';
+
+    if (!term) {
+        filteredGames = [...games];
+        isFiltered = false;
+    } else {
+        filteredGames = games.filter(g =>
+            g.some(cell => cell && cell.toString().toLowerCase().includes(term))
+        );
+        isFiltered = true;
+    }
+
     currentPage = 1;
     renderTable();
 }
 
 function resetSearch() {
-    document.getElementById('searchInput').value = '';
+    const inputEl = document.getElementById('searchInput');
+    if (inputEl) {
+        inputEl.value = '';
+    }
+
     filteredGames = [...games];
+    isFiltered = false;
     currentPage = 1;
     renderTable();
 }
@@ -1162,33 +1176,6 @@ function filterByDecade(startYear, endYear) {
     currentPage = 1;
     renderTable();
 }
-
-function handleSearch() {
-    const term = document.getElementById('searchInput').value.toLowerCase();
-    if (!term) {
-        isFiltered = false;
-        filteredGames = [...games];
-    } else {
-        filteredGames = games.filter(g => 
-            g.some(cell => cell && cell.toString().toLowerCase().includes(term))
-        );
-        isFiltered = true;
-    }
-    currentPage = 1;
-    renderTable();
-}
-
-function resetSearch() {
-    const searchInput = document.getElementById('searchInput');
-    if (searchInput) searchInput.value = '';
-    
-    filteredGames = [...games];
-    isFiltered = false; // Turn off active filter
-    currentPage = 1;
-    renderTable();
-}
-
-
 function loadEpisodeStore() {
     try {
         const parsed = JSON.parse(localStorage.getItem(EP_STORAGE_KEY) || '{}');
