@@ -1,52 +1,641 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>World of Games - Hall of Fame</title>
-    <link rel="icon" type="image/png" href="Images/favicon.png">
-    <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World of Games — Hall of Fame</title>
+  <link rel="icon" type="image/png" href="Images/favicon.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Roboto:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    :root {
+      --bg: #0f131a;
+      --surface: #171d27;
+      --surface-alt: #1d2532;
+      --border: #2c3749;
+      --text: #e8eef7;
+      --muted: #98a6bc;
+      --accent: #3b82f6;
+      --completed-bg: rgba(34, 197, 94, 0.14);
+      --completed-border: rgba(34, 197, 94, 0.45);
+      --completed-text: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: 'Roboto', system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding: 18px 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .title-group h1 {
+      margin: 0 0 4px 0;
+      font-family: 'Audiowide', system-ui, sans-serif;
+      font-size: 1.5rem;
+    }
+
+    .title-group p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #253042;
+      border-color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn.active-page {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .stats-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .stat-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+    }
+
+    .stat-pill strong {
+      color: var(--text);
+    }
+
+    .page-size-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+    }
+
+    .page-size-control select {
+      background: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.9rem;
+    }
+
+    .table-wrap {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    thead th {
+      background: var(--surface-alt);
+      color: var(--text);
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th.col-stat,
+    tbody td.col-stat {
+      text-align: right;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    tbody tr.is-completed {
+      background: rgba(34, 197, 94, 0.05);
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      vertical-align: middle;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .col-name { width: 46%; font-weight: 600; }
+    .col-date { width: 32%; line-height: 1.45; }
+    .col-stat { width: 22%; }
+
+    .date-line {
+      display: block;
+    }
+
+    .status-badge {
+      display: inline-block;
+      max-width: 100%;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+      background: var(--completed-bg);
+      border: 1px solid var(--completed-border);
+      color: var(--completed-text);
+    }
+
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 20px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .page-btn {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0 12px;
+      font-size: 0.92rem;
+    }
+
+    .page-ellipsis {
+      color: var(--muted);
+      padding: 0 4px;
+      user-select: none;
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
 </head>
 <body class="sub-page">
-
-<div class="container">
-    <div class="header-container">
-        <a href="WOG.html" class="back-btn" style="float: left;">🏠</a>
+  <div class="container">
+    <div class="top-bar">
+      <div class="title-group">
         <h1>Hall of Fame</h1>
-        <p>Your Journey of Completed Conquests</p>
+        <p>Your Journey of Completed Conquests — sorted by Date Done (Year, Month, Day ascending)</p>
+      </div>
+      <div class="controls">
+        <a href="hub.page" class="btn">Hub</a>
+        <a href="WOG.html" class="btn">All Games</a>
+        <a href="playing-list.html" class="btn">Playing List</a>
+        <button type="button" id="refreshBtn" class="btn">Refresh Data</button>
+      </div>
     </div>
 
-    <div class="stats-row">
-        <div class="stat-box">
-            <span class="stat-label">Completed</span>
-            <span id="totalCompleted" class="stat-number">0</span>
-        </div>
+    <div class="stats-bar">
+      <div class="stats-group">
+        <div class="stat-pill">Completed: <strong id="totalCompleted">0</strong></div>
+        <div class="stat-pill">Page: <strong id="pageIndicator">1 of 1</strong></div>
+        <div class="stat-pill">Showing: <strong id="rangeIndicator">0–0</strong></div>
+      </div>
+      <div class="page-size-control">
+        <label for="perPageSelect">Per page:</label>
+        <select id="perPageSelect">
+          <option value="25">25</option>
+          <option value="50" selected>50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
     </div>
 
-    <div class="table-container">
-        <table id="gameTable">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Game Name</th>
-                    <th>Year</th>
-                    <th>Pub</th>
-                    <th>Genre</th>
-                    <th>Series</th>
-                    <th>Launch</th>
-                    <th>Plat</th>
-                    <th>Date Done</th>
-                    <th>Progress</th>
-                    <th>Stat</th>
-                </tr>
-            </thead>
-            <tbody id="completedBody"></tbody>
-        </table>
+    <div class="table-wrap">
+      <table id="gameTable">
+        <thead>
+          <tr>
+            <th class="col-name">Game Name</th>
+            <th class="col-date">Date Done</th>
+            <th class="col-stat">Stat</th>
+          </tr>
+        </thead>
+        <tbody id="completedBody">
+          <tr>
+            <td colspan="3" class="empty-state">Loading completed games from localStorage...</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
-    <div id="paginationCompleted" class="pagination"></div>
-</div>
+    <div id="paginationCompleted" class="pagination-bar"></div>
+  </div>
 
-<script src="script.js"></script>
+  <script>
+    (function () {
+      const STORAGE_KEY = "worldOfGamesData";
+      let completedGames = [];
+      let currentPage = 1;
+      let rowsPerPage = 50;
+
+      const MONTHS = {
+        jan: 1, january: 1,
+        feb: 2, feb: 2, february: 2,
+        mar: 3, march: 3,
+        apr: 4, april: 4,
+        may: 5,
+        jun: 6, june: 6,
+        jul: 7, july: 7,
+        aug: 8, august: 8,
+        sep: 9, sept: 9, september: 9,
+        oct: 10, october: 10,
+        nov: 11, november: 11,
+        dec: 12, december: 12
+      };
+
+      function normalizeStr(val) {
+        return String(val == null ? "" : val).trim().toLowerCase();
+      }
+
+      // Each entry in worldOfGamesData is a 12-element array:
+      // [0] id, [1] title, [2] year, [3] developer, [4] genre,
+      // [5] extra, [6] launcher, [7] platform, [8] dateDone,
+      // [9] extra, [10] extra, [11] status
+      function parseRow(entry) {
+        if (Array.isArray(entry)) {
+          return {
+            title: entry[1] ?? "",
+            year: entry[2] ?? "",
+            dateDone: String(entry[8] ?? "").trim(),
+            platform: entry[7] ?? "",
+            status: entry[11] ?? ""
+          };
+        }
+        if (entry && typeof entry === "object") {
+          return {
+            title: entry.title ?? entry.name ?? entry.gameName ?? "",
+            year: entry.year ?? "",
+            dateDone: entry.dateDone ?? entry.date_done ?? entry.completedDate ?? "",
+            platform: entry.platform ?? entry.platforms ?? "",
+            status: entry.status ?? entry.stat ?? ""
+          };
+        }
+        return null;
+      }
+
+      function extractRows(rawData) {
+        if (!rawData) return [];
+        const parsed = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+
+        let list = [];
+        if (Array.isArray(parsed)) {
+          list = parsed;
+        } else if (parsed && typeof parsed === "object") {
+          if (Array.isArray(parsed.games)) list = parsed.games;
+          else if (Array.isArray(parsed.database)) list = parsed.database;
+          else if (Array.isArray(parsed.items)) list = parsed.items;
+          else if (Array.isArray(parsed.data)) list = parsed.data;
+          else list = Object.values(parsed);
+        }
+
+        return list.map(parseRow).filter(Boolean);
+      }
+
+      function isCompleted(row) {
+        const status = normalizeStr(row.status);
+        return status === "completed" || status === "complete" || status === "finished";
+      }
+
+      function splitDateParts(rawDate) {
+        const cleaned = String(rawDate ?? "").trim();
+        if (!cleaned) return [];
+        return cleaned
+          .split(/\s*(?:[,;|\n&]+|\s+\/\s+|\s+and\s+)\s*/i)
+          .map(s => s.trim())
+          .filter(Boolean);
+      }
+
+      // Parses a single date string into { y, m, d } for ascending (Year, Month, Day) sorting.
+      // Supports formats like "18 November 2025", "November 18, 2025", "2025-11-18",
+      // "18/11/2025", "November 2025", or "2025".
+      function parseSingleDate(str) {
+        const s = String(str ?? "").trim();
+        if (!s) return { y: 9999, m: 99, d: 99 };
+
+        // 1. ISO-like YYYY-MM-DD or YYYY/MM/DD
+        let m = s.match(/\b(19\d{2}|20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})\b/);
+        if (m) {
+          return { y: parseInt(m[1], 10), m: parseInt(m[2], 10), d: parseInt(m[3], 10) };
+        }
+
+        // 2. Day + Month Name + Year (e.g., "18 November 2025" or "1st Nov 2025")
+        m = s.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-zA-Z]+)\s+(19\d{2}|20\d{2})\b/);
+        if (m) {
+          const monthNum = MONTHS[m[2].toLowerCase()] ?? 99;
+          return { y: parseInt(m[3], 10), m: monthNum, d: parseInt(m[1], 10) };
+        }
+
+        // 3. Month Name + Day + Year (e.g., "November 18, 2025")
+        m = s.match(/\b([a-zA-Z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(19\d{2}|20\d{2})\b/);
+        if (m) {
+          const monthNum = MONTHS[m[1].toLowerCase()] ?? 99;
+          return { y: parseInt(m[3], 10), m: monthNum, d: parseInt(m[2], 10) };
+        }
+
+        // 4. Slash/dot/dash numeric date: DD/MM/YYYY or MM/DD/YYYY (assume DD/MM/YYYY first)
+        m = s.match(/\b(\d{1,2})[-/.](\d{1,2})[-/.](19\d{2}|20\d{2})\b/);
+        if (m) {
+          let first = parseInt(m[1], 10);
+          let second = parseInt(m[2], 10);
+          const year = parseInt(m[3], 10);
+          if (first <= 12 && second > 12) {
+            return { y: year, m: first, d: second };
+          }
+          return { y: year, m: second, d: first };
+        }
+
+        // 5. Month Name + Year only (e.g., "November 2025")
+        m = s.match(/\b([a-zA-Z]+)\s+(19\d{2}|20\d{2})\b/);
+        if (m && MONTHS[m[1].toLowerCase()]) {
+          return { y: parseInt(m[2], 10), m: MONTHS[m[1].toLowerCase()], d: 99 };
+        }
+
+        // 6. Native Date fallback if valid
+        const ts = Date.parse(s);
+        if (!Number.isNaN(ts)) {
+          const dt = new Date(ts);
+          return { y: dt.getFullYear(), m: dt.getMonth() + 1, d: dt.getDate() };
+        }
+
+        // 7. Year only fallback
+        m = s.match(/\b(19\d{2}|20\d{2})\b/);
+        if (m) {
+          return { y: parseInt(m[1], 10), m: 99, d: 99 };
+        }
+
+        return { y: 9999, m: 99, d: 99 };
+      }
+
+      function compareDateTuple(a, b) {
+        if (a.y !== b.y) return a.y - b.y;
+        if (a.m !== b.m) return a.m - b.m;
+        if (a.d !== b.d) return a.d - b.d;
+        return 0;
+      }
+
+      function getSortDateTuple(row) {
+        const parts = splitDateParts(row.dateDone);
+        if (parts.length === 0) return { y: 9999, m: 99, d: 99 };
+        let earliest = parseSingleDate(parts[0]);
+        for (let i = 1; i < parts.length; i++) {
+          const candidate = parseSingleDate(parts[i]);
+          if (compareDateTuple(candidate, earliest) < 0) {
+            earliest = candidate;
+          }
+        }
+        return earliest;
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatDateDone(rawDate) {
+        const cleaned = String(rawDate ?? "").trim();
+        if (!cleaned) return "—";
+        const parts = splitDateParts(cleaned);
+        if (parts.length <= 1) {
+          return escapeHtml(cleaned);
+        }
+        return parts.map(part => `<span class="date-line">${escapeHtml(part)}</span>`).join("");
+      }
+
+      function buildPageNumbers(current, total) {
+        if (total <= 7) {
+          return Array.from({ length: total }, (_, i) => i + 1);
+        }
+        const pages = [1];
+        if (current > 3) pages.push("...");
+        const start = Math.max(2, current - 1);
+        const end = Math.min(total - 1, current + 1);
+        for (let i = start; i <= end; i++) {
+          pages.push(i);
+        }
+        if (current < total - 2) pages.push("...");
+        pages.push(total);
+        return pages;
+      }
+
+      function renderPagination(totalPages) {
+        const container = document.getElementById("paginationCompleted");
+        if (totalPages <= 1) {
+          container.innerHTML = "";
+          return;
+        }
+
+        const items = buildPageNumbers(currentPage, totalPages);
+        let html = `
+          <button type="button" class="btn page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>Prev</button>
+        `;
+
+        for (const item of items) {
+          if (item === "...") {
+            html += `<span class="page-ellipsis">…</span>`;
+          } else {
+            const active = item === currentPage ? "active-page" : "";
+            html += `<button type="button" class="btn page-btn ${active}" data-page="${item}">${item}</button>`;
+          }
+        }
+
+        html += `
+          <button type="button" class="btn page-btn" data-page="${currentPage + 1}" ${currentPage === totalPages ? "disabled" : ""}>Next</button>
+        `;
+
+        container.innerHTML = html;
+        container.querySelectorAll("button[data-page]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const target = parseInt(btn.getAttribute("data-page"), 10);
+            if (!isNaN(target) && target >= 1 && target <= totalPages && target !== currentPage) {
+              currentPage = target;
+              renderPage();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          });
+        });
+      }
+
+      function renderPage() {
+        const tbody = document.getElementById("completedBody");
+        const totalEl = document.getElementById("totalCompleted");
+        const pageIndicatorEl = document.getElementById("pageIndicator");
+        const rangeIndicatorEl = document.getElementById("rangeIndicator");
+
+        const total = completedGames.length;
+        totalEl.textContent = total;
+
+        if (total === 0) {
+          pageIndicatorEl.textContent = "0 of 0";
+          rangeIndicatorEl.textContent = "0–0";
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="3" class="empty-state">
+                No completed games found in <code>${escapeHtml(STORAGE_KEY)}</code>.
+              </td>
+            </tr>
+          `;
+          renderPagination(0);
+          return;
+        }
+
+        const totalPages = Math.max(1, Math.ceil(total / rowsPerPage));
+        if (currentPage > totalPages) currentPage = totalPages;
+
+        const startIdx = (currentPage - 1) * rowsPerPage;
+        const endIdx = Math.min(startIdx + rowsPerPage, total);
+        const pageItems = completedGames.slice(startIdx, endIdx);
+
+        pageIndicatorEl.textContent = `${currentPage} of ${totalPages}`;
+        rangeIndicatorEl.textContent = `${startIdx + 1}–${endIdx}`;
+
+        tbody.innerHTML = pageItems.map(game => {
+          const title = game.title || "Untitled";
+          const dateDoneHtml = formatDateDone(game.dateDone);
+          const stat = game.status || "Completed";
+
+          return `
+            <tr class="is-completed">
+              <td class="col-name">${escapeHtml(title)}</td>
+              <td class="col-date">${dateDoneHtml}</td>
+              <td class="col-stat">
+                <span class="status-badge">${escapeHtml(stat)}</span>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        renderPagination(totalPages);
+      }
+
+      function loadData() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const rows = extractRows(raw);
+          completedGames = rows.filter(isCompleted);
+
+          // Sort by Date Done: Year ascending, then Month ascending, then Day ascending,
+          // then Game Name alphabetically
+          completedGames.sort((a, b) => {
+            const dateA = getSortDateTuple(a);
+            const dateB = getSortDateTuple(b);
+            const dateDiff = compareDateTuple(dateA, dateB);
+            if (dateDiff !== 0) return dateDiff;
+            return normalizeStr(a.title).localeCompare(normalizeStr(b.title));
+          });
+        } catch (err) {
+          completedGames = [];
+        }
+        currentPage = 1;
+        renderPage();
+      }
+
+      document.getElementById("perPageSelect").addEventListener("change", function () {
+        rowsPerPage = parseInt(this.value, 10) || 50;
+        currentPage = 1;
+        renderPage();
+      });
+
+      document.getElementById("refreshBtn").addEventListener("click", loadData);
+      loadData();
+    })();
+  </script>
 </body>
 </html>
