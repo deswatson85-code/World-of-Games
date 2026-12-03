@@ -247,10 +247,8 @@ function importData(event) {
                 }
 
                 if (parsed.episodeProgress && typeof parsed.episodeProgress === 'object') {
-                    const existingEp = loadEpisodeStore();
-                    const mergedEp = { ...existingEp, ...parsed.episodeProgress };
-                    saveEpisodeStore(mergedEp);
-                }
+    saveEpisodeStore(parsed.episodeProgress);
+}
             } else {
                 alert("Error: This is not a valid backup file.");
                 return;
