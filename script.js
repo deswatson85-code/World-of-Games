@@ -16,6 +16,7 @@ const GAME_UID_STORAGE_KEY = 'wog_game_uid_map_v1';
 let activeEpisodeGameId = null;
 let activeEpisodeGameTitle = '';
 let activeEpisodeFilter = 'all';
+let currentEpisodesPage = 1;
 
 // ============================================================================
 // 2. GAME UID MAPPING & INITIALIZATION
@@ -93,6 +94,10 @@ window.onload = function() {
     if (yearEl) {
         yearEl.innerText = new Date().getFullYear();
     }
+    // Episodes page table
+if (document.getElementById('episodesPageBody')) {
+    renderEpisodesPage();
+}
 };
 
 // ============================================================================
@@ -1278,6 +1283,8 @@ function closeEpisodeDrawer() {
     activeEpisodeGameId = null;
     activeEpisodeGameTitle = '';
     renderTable();
+    if (document.getElementById('tableBody')) renderTable();
+    if (document.getElementById('episodesPageBody')) renderEpisodesPage();
 }
 
 function setEpisodeFilter(filterName) {
@@ -1356,56 +1363,96 @@ function deleteEpisodeItem(levelId) {
     renderEpisodeDrawer();
 }
 
-function renderEpisodeDrawer() {
-    if (!activeEpisodeGameId) return;
-    const entry = getEpisodeEntry(activeEpisodeGameId);
-    const total = entry.levels.length;
-    const done = entry.levels.filter(l => l.status === 'completed').length;
-    const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+function renderEpisodesPage() {
+    const tbody = document.getElementById('episodesPageBody');
+    if (!tbody) return;
+    tbody.innerHTML = "";
 
-    const summaryEl = document.getElementById('epDrawerSummary');
-    const fillEl = document.getElementById('epProgressFill');
-    const numInputEl = document.getElementById('epNewNum');
-    const listEl = document.getElementById('epDrawerList');
-    const emptyEl = document.getElementById('epDrawerEmpty');
+    if (!games || games.length === 0) {
+        const cached = localStorage.getItem('worldOfGamesData');
+        if (cached) games = JSON.parse(cached);
+    }
 
-    if (summaryEl) summaryEl.textContent = `${done} / ${total} Completed (${pct}%)`;
-    if (fillEl) fillEl.style.width = `${pct}%`;
+    const searchEl = document.getElementById('episodePageSearch');
+    const term = searchEl ? searchEl.value.trim().toLowerCase() : '';
 
-    const maxNum = entry.levels.reduce((m, item) => Math.max(m, Number(item.num) || 0), 0);
-    if (numInputEl) numInputEl.placeholder = String(maxNum + 1);
+    // Build list of all games that currently have 1 or more episodes linked
+    const episodeGames = [];
+    let grandTotalLevels = 0;
+    let grandDoneLevels = 0;
 
-    const visibleItems = entry.levels.filter(lvl => {
-        if (activeEpisodeFilter === 'completed') return lvl.status === 'completed';
-        if (activeEpisodeFilter === 'pending') return lvl.status !== 'completed';
-        return true;
+    (games || []).forEach((game, idx) => {
+        const uid = getGameUniqueId(game, idx);
+        const epEntry = getEpisodeEntry(uid);
+        const totalLevels = Array.isArray(epEntry.levels) ? epEntry.levels.length : 0;
+
+        if (totalLevels > 0) {
+            const doneLevels = epEntry.levels.filter(l => l.status === 'completed').length;
+            grandTotalLevels += totalLevels;
+            grandDoneLevels += doneLevels;
+            episodeGames.push({ game, uid, totalLevels, doneLevels });
+        }
     });
 
-    if (!listEl || !emptyEl) return;
-    listEl.innerHTML = '';
+    if (document.getElementById('totalEpisodeGames')) {
+        document.getElementById('totalEpisodeGames').innerText = episodeGames.length;
+    }
+    if (document.getElementById('totalEpisodeLevels')) {
+        document.getElementById('totalEpisodeLevels').innerText = grandTotalLevels;
+    }
+    if (document.getElementById('totalEpisodeDone')) {
+        document.getElementById('totalEpisodeDone').innerText = grandDoneLevels;
+    }
 
-    if (visibleItems.length === 0) {
-        emptyEl.style.display = 'block';
+    const filtered = episodeGames
+        .filter(item => {
+            if (!term) return true;
+            return (
+                (item.game[1] || '').toLowerCase().includes(term) ||
+                (item.game[7] || '').toLowerCase().includes(term) ||
+                item.uid.toLowerCase().includes(term)
+            );
+        })
+        .sort((a, b) => (a.game[1] || '').localeCompare(b.game[1] || ''));
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding: 20px; color: #8b949e;">No games with episodes found.</td></tr>`;
+        setupSubPagePagination('paginationEpisodes', 0, currentEpisodesPage, (p) => { currentEpisodesPage = p; renderEpisodesPage(); });
         return;
     }
-    emptyEl.style.display = 'none';
 
-    visibleItems.forEach(lvl => {
-        const isDone = lvl.status === 'completed';
-        const row = document.createElement('div');
-        row.className = 'ep-row';
+    const start = (currentEpisodesPage - 1) * rowsPerPage;
+    const pageItems = filtered.slice(start, start + rowsPerPage);
+
+    pageItems.forEach((item, i) => {
+        const { game, uid, totalLevels, doneLevels } = item;
+        const pct = Math.round((doneLevels / totalLevels) * 100);
+        const row = document.createElement('tr');
+
         row.innerHTML = `
-            <div class="ep-row-left">
-                <span class="ep-row-num">${lvl.num}</span>
-                <span class="ep-row-title ${isDone ? 'is-done' : ''}">${lvl.title}</span>
-            </div>
-            <div class="ep-row-actions">
-                <button type="button" class="ep-status-btn ${isDone ? 'is-done' : ''}" onclick="toggleEpisodeItem('${lvl.id}')" title="Toggle status">
-                    ${isDone ? '✔' : '⚠'}
+            <td style="color: var(--year-color);">${start + i + 1}</td>
+            <td style="font-weight: bold; color: #ffffff;">${game[1] || ''}</td>
+            <td>${game[2] || ''}</td>
+            <td>${game[7] || ''}</td>
+            <td style="font-weight: bold; color: ${game[11] === 'Completed' ? '#3fb950' : game[11] === 'Playing' ? '#58a6ff' : '#f85149'};">${game[11] || ''}</td>
+            <td>
+                <div class="progress-container">
+                    <div class="progress-bar" style="width: ${pct}%"></div>
+                    <span class="progress-text">${doneLevels}/${totalLevels} (${pct}%)</span>
+                </div>
+            </td>
+            <td style="font-family: monospace; font-size: 12px; color: #8b949e;">${uid}</td>
+            <td>
+                <button class="btn-action btn-eps" data-epid="${uid}" data-eptitle="${encodeURIComponent(game[1] || 'Game')}" onclick="openEpisodeDrawerFromBtn(this)">
+                    EPS (${doneLevels}/${totalLevels})
                 </button>
-                <button type="button" class="btn-action btn-del" onclick="deleteEpisodeItem('${lvl.id}')">DEL</button>
-            </div>
+            </td>
         `;
-        listEl.appendChild(row);
+        tbody.appendChild(row);
+    });
+
+    setupSubPagePagination('paginationEpisodes', filtered.length, currentEpisodesPage, (newPage) => {
+        currentEpisodesPage = newPage;
+        renderEpisodesPage();
     });
 }

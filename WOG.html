@@ -54,7 +54,7 @@
                 </div>
                 <div class="csv-import-container" style="display: inline-flex; gap: 10px; align-items: center;">
                 <input type="file" id="csvFileInput" accept=".csv" style="display: none;" onchange="handleCSVUpload(event)">
-                <button onclick="document.getElementById('csvFileInput').click()" class="action-btn">
+                <button class="btn-action" onclick="document.getElementById('csvFileInput').click()" style="background: #238636; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
                 📥 Import CSV
                 </button>
                 </div>
@@ -62,6 +62,7 @@
                 <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(event)">
                 <button class="btn-action" onclick="document.getElementById('importFile').click()" style="background: #238636; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
                 📁 Import Backup</button>
+                
                 
                 <!-- Form Fields -->
                 <div class="form-group" style="margin-top: 15px;">
@@ -222,6 +223,8 @@
     <a href="playing-list.html" target="_blank" class="btn-secondary">View Playing</a>
     <a href="completed.html" target="_blank" class="btn-secondary">View Completed</a>
     <a href="backlog.html" target="_blank" class="btn-secondary">View Backlog</a>
+    <a href="episodes.html" target="_blank" class="btn-secondary">📺 Episodes List</a>
+    
 </nav> 
                   
                   <div class="search-bar">
