@@ -1364,6 +1364,10 @@ function deleteEpisodeItem(levelId) {
 }
 
 function renderEpisodesPage() {
+    const storedGames = JSON.parse(localStorage.getItem('worldOfGamesData') || '[]');
+    if (Array.isArray(storedGames) && storedGames.length > 0) {
+    games = storedGames;
+    }
     const tbody = document.getElementById('episodesPageBody');
     if (!tbody) return;
     tbody.innerHTML = "";
