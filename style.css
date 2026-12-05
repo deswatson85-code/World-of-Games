@@ -47,7 +47,19 @@ html, body {
     width: 100vw;
     overflow: hidden;
 }
+/* Episode progress bar sizing on episodes.html */
+#episodesPageBody .progress-container {
+    width: 100%;
+    min-width: 140px;
+    height: 20px;
+    box-sizing: border-box;
+}
 
+#episodesPageBody .progress-text {
+    padding: 0 8px;
+    white-space: nowrap;
+    font-size: 12px;
+}
 .sidebar-entry {
     width: 380px;
     background-color: var(--table-bg);
