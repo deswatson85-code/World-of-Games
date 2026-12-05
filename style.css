@@ -1281,3 +1281,16 @@ th:nth-child(11),
 #gameTable tbody tr:last-child td {
     border-bottom: none !important;
 }
+#epDrawerPanel {
+    display: flex;
+    flex-direction: column;
+    max-height: 100vh;
+    overflow: hidden;
+}
+
+#epDrawerList {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
