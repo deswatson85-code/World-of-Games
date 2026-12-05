@@ -1363,64 +1363,38 @@ function deleteEpisodeItem(levelId) {
     renderEpisodeDrawer();
 }
 
-//function renderEpisodesPage() {
-  //  const storedGames = JSON.parse(localStorage.getItem('worldOfGamesData') || '[]');
-   // if (Array.isArray(storedGames) && storedGames.length > 0) {
-    //games = storedGames;
-   //
-function renderEpisodeDrawer() {
-    const listEl = document.getElementById('epDrawerList');
-    const emptyEl = document.getElementById('epDrawerEmpty');
-    const summaryEl = document.getElementById('epDrawerSummary');
-    const fillEl = document.getElementById('epProgressFill');
-    if (!listEl) return;
+function renderEpisodesPage() {
+    const tbody = document.getElementById('episodesPageBody');
+    if (!tbody) return;
+    tbody.innerHTML = "";
 
-    const uid = typeof activeEpisodeGameId !== 'undefined' ? activeEpisodeGameId : null;
-    const entry = (uid && typeof getEpisodeEntry === 'function')
-        ? getEpisodeEntry(uid)
-        : { levels: [] };
-    const levels = Array.isArray(entry.levels) ? entry.levels : [];
-    const filter = typeof currentEpisodeFilter !== 'undefined' ? currentEpisodeFilter : 'all';
-
-    const visibleLevels = levels.filter(ep => {
-        if (filter === 'completed') return ep.status === 'completed';
-        if (filter === 'pending') return ep.status !== 'completed';
-        return true;
-    });
-
-    const doneCount = levels.filter(ep => ep.status === 'completed').length;
-    const totalCount = levels.length;
-    const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
-
-    if (summaryEl) summaryEl.innerText = `${doneCount} / ${totalCount} Completed (${pct}%)`;
-    if (fillEl) fillEl.style.width = `${pct}%`;
-
-    listEl.innerHTML = '';
-    if (visibleLevels.length === 0) {
-        if (emptyEl) emptyEl.style.display = 'block';
-        return;
+    if (!games || games.length === 0) {
+        const cached = localStorage.getItem('worldOfGamesData');
+        if (cached) games = JSON.parse(cached);
     }
-    if (emptyEl) emptyEl.style.display = 'none';
 
-    visibleLevels.forEach((ep, idx) => {
-        const isDone = ep.status === 'completed';
-        const row = document.createElement('div');
-        row.className = 'ep-row';
-        row.innerHTML = `
-            <div class="ep-row-left">
-                <span class="ep-row-num">${ep.num || idx + 1}.</span>
-                <span class="ep-row-title ${isDone ? 'is-done' : ''}">${ep.title || 'Untitled'}</span>
-            </div>
-            <div class="ep-row-actions">
-                <button type="button" class="ep-status-btn ${isDone ? 'is-done' : ''}" onclick="toggleEpisodeStatus(${ep.id ?? idx})">
-                    ${isDone ? '✓' : '○'}
-                </button>
-                <button type="button" class="btn-action btn-del" onclick="deleteEpisodeItem(${ep.id ?? idx})">✕</button>
-            </div>
-        `;
-        listEl.appendChild(row);
+    const searchEl = document.getElementById('episodePageSearch');
+    const term = searchEl ? searchEl.value.trim().toLowerCase() : '';
+
+    // Build list of all games that currently have 1 or more episodes linked
+    const episodeGames = [];
+    let grandTotalLevels = 0;
+    let grandDoneLevels = 0;
+
+    (games || []).forEach((game, idx) => {
+        const uid = getGameUniqueId(game, idx);
+        const epEntry = getEpisodeEntry(uid);
+        const totalLevels = Array.isArray(epEntry.levels) ? epEntry.levels.length : 0;
+
+        if (totalLevels > 0) {
+            const doneLevels = epEntry.levels.filter(l => l.status === 'completed').length;
+            grandTotalLevels += totalLevels;
+            grandDoneLevels += doneLevels;
+            episodeGames.push({ game, uid, totalLevels, doneLevels });
+        }
     });
-}
+
+
     if (document.getElementById('totalEpisodeGames')) {
         document.getElementById('totalEpisodeGames').innerText = episodeGames.length;
     }
