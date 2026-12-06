@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World of Games — Sony PlayStation 1</title>
+  <link rel="icon" type="image/png" href="Images/favicon.png" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    :root {
+      --bg: #0f131a;
+      --surface: #171d27;
+      --surface-alt: #1d2532;
+      --border: #2c3749;
+      --text: #e8eef7;
+      --muted: #98a6bc;
+      --accent: #3b82f6;
+      --completed-bg: rgba(34, 197, 94, 0.14);
+      --completed-border: rgba(34, 197, 94, 0.45);
+      --completed-text: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+      padding: 18px 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .title-group h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.5rem;
+    }
+
+    .title-group p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 0 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #253042;
+      border-color: var(--accent);
+    }
+
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+
+    .stat-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px;
+    }
+
+    .stat-pill strong {
+      color: var(--text);
+    }
+
+    .table-wrap {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow-x: hidden;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    thead th {
+      background: var(--surface-alt);
+      color: var(--text);
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.92rem;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    thead th.col-stat,
+    tbody td.col-stat {
+      text-align: right;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    tbody tr.is-completed {
+      background: rgba(34, 197, 94, 0.05);
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      vertical-align: middle;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+
+    .col-name { width: 46%; font-weight: 600; }
+    .col-date { width: 32%; line-height: 1.45; }
+    .col-stat { width: 22%; }
+
+    .date-line {
+      display: block;
+    }
+
+    .status-badge {
+      display: inline-block;
+      max-width: 100%;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .status-badge.completed {
+      background: var(--completed-bg);
+      border-color: var(--completed-border);
+      color: var(--completed-text);
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <h1>Sony PlayStation 1 Games</h1>
+        <p>Completed games sorted by Date Done year ascending, then remaining games alphabetically</p>
+      </div>
+      <div class="controls">
+        <a href="hub.page" class="btn">Hub</a>
+        <a href="WOG.html" class="btn">All Games</a>
+        <a href="playing-list.html" class="btn">Playing List</a>
+        <button type="button" id="refreshBtn" class="btn">Refresh Data</button>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-pill">Total PS1 Games: <strong id="totalCount">0</strong></div>
+      <div class="stat-pill">Completed: <strong id="completedCount">0</strong></div>
+      <div class="stat-pill">Other: <strong id="otherCount">0</strong></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-name">Game Name</th>
+            <th class="col-date">Date Done</th>
+            <th class="col-stat">Stat</th>
+          </tr>
+        </thead>
+        <tbody id="gamesTableBody">
+          <tr>
+            <td colspan="3" class="empty-state">Loading games from localStorage...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "worldOfGamesData";
+
+      function normalizeStr(val) {
+        return String(val == null ? "" : val).trim().toLowerCase();
+      }
+
+      // Each entry in worldOfGamesData is a 12-element array:
+      // [0] id, [1] title, [2] year, [3] developer, [4] genre,
+      // [5] extra, [6] launcher, [7] platform, [8] dateDone,
+      // [9] extra, [10] extra, [11] status
+      function parseRow(entry) {
+        if (Array.isArray(entry)) {
+          return {
+            title: entry[1] ?? "",
+            year: entry[2] ?? "",
+            dateDone: String(entry[8] ?? "").trim(),
+            platform: entry[7] ?? "",
+            status: entry[11] ?? ""
+          };
+        }
+        if (entry && typeof entry === "object") {
+          return {
+            title: entry.title ?? entry.name ?? entry.gameName ?? "",
+            year: entry.year ?? "",
+            dateDone: entry.dateDone ?? entry.date_done ?? entry.completedDate ?? "",
+            platform: entry.platform ?? entry.platforms ?? "",
+            status: entry.status ?? entry.stat ?? ""
+          };
+        }
+        return null;
+      }
+
+      function extractRows(rawData) {
+        if (!rawData) return [];
+        const parsed = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+
+        let list = [];
+        if (Array.isArray(parsed)) {
+          list = parsed;
+        } else if (parsed && typeof parsed === "object") {
+          if (Array.isArray(parsed.games)) list = parsed.games;
+          else if (Array.isArray(parsed.database)) list = parsed.database;
+          else if (Array.isArray(parsed.items)) list = parsed.items;
+          else if (Array.isArray(parsed.data)) list = parsed.data;
+          else list = Object.values(parsed);
+        }
+
+        return list.map(parseRow).filter(Boolean);
+      }
+
+      function hasPS1Platform(row) {
+        const rawPlatform = row.platform;
+        const values = Array.isArray(rawPlatform)
+          ? rawPlatform.map(normalizeStr)
+          : normalizeStr(rawPlatform).split(/[,;|/]+/).map(s => s.trim());
+
+        return values.some(val =>
+          val === "sony playstation 1" ||
+          val === "playstation 1" ||
+          val === "ps1" ||
+          val === "psx" ||
+          val.includes("sony playstation 1") ||
+          val.includes("playstation 1")
+        );
+      }
+
+      function isCompleted(row) {
+        const status = normalizeStr(row.status);
+        return status === "completed" || status === "complete" || status === "finished";
+      }
+
+      function getDateDoneYear(row) {
+        const matches = String(row.dateDone ?? "").match(/\b(19\d{2}|20\d{2})\b/g);
+        if (!matches || matches.length === 0) return Number.MAX_SAFE_INTEGER;
+        return Math.min(...matches.map(y => parseInt(y, 10)));
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatDateDone(rawDate) {
+        const cleaned = String(rawDate ?? "").trim();
+        if (!cleaned) return "—";
+        // Split multiple dates separated by comma, semicolon, pipe, ampersand, slash, or newline
+        const parts = cleaned
+          .split(/\s*(?:[,;|\n&]+|\s+\/\s+|\s+and\s+)\s*/i)
+          .map(s => s.trim())
+          .filter(Boolean);
+        if (parts.length <= 1) {
+          return escapeHtml(cleaned);
+        }
+        return parts.map(part => `<span class="date-line">${escapeHtml(part)}</span>`).join("");
+      }
+
+      function renderGames() {
+        const tbody = document.getElementById("gamesTableBody");
+        const totalEl = document.getElementById("totalCount");
+        const completedEl = document.getElementById("completedCount");
+        const otherEl = document.getElementById("otherCount");
+
+        let rows = [];
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          rows = extractRows(raw);
+        } catch (err) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="3" class="empty-state">
+                Could not read <code>${escapeHtml(STORAGE_KEY)}</code> from localStorage.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        const ps1Games = rows.filter(hasPS1Platform);
+
+        // Completed games first, sorted by Date Done year ascending (then title alphabetically);
+        // non-completed games sorted alphabetically by Game Name
+        ps1Games.sort((a, b) => {
+          const compA = isCompleted(a) ? 0 : 1;
+          const compB = isCompleted(b) ? 0 : 1;
+          if (compA !== compB) return compA - compB;
+
+          const titleA = normalizeStr(a.title);
+          const titleB = normalizeStr(b.title);
+
+          if (compA === 0 && compB === 0) {
+            const doneYearA = getDateDoneYear(a);
+            const doneYearB = getDateDoneYear(b);
+            if (doneYearA !== doneYearB) return doneYearA - doneYearB;
+          }
+
+          return titleA.localeCompare(titleB);
+        });
+
+        const completedCount = ps1Games.filter(isCompleted).length;
+        totalEl.textContent = ps1Games.length;
+        completedEl.textContent = completedCount;
+        otherEl.textContent = ps1Games.length - completedCount;
+
+        if (ps1Games.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="3" class="empty-state">
+                No games found with platform <strong>Sony PlayStation 1</strong> in <code>${escapeHtml(STORAGE_KEY)}</code>.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = ps1Games.map((game) => {
+          const title = game.title || "Untitled";
+          const dateDoneHtml = formatDateDone(game.dateDone);
+          const stat = game.status || "Unknown";
+          const completed = isCompleted(game);
+
+          return `
+            <tr class="${completed ? "is-completed" : ""}">
+              <td class="col-name">${escapeHtml(title)}</td>
+              <td class="col-date">${dateDoneHtml}</td>
+              <td class="col-stat">
+                <span class="status-badge ${completed ? "completed" : ""}">${escapeHtml(stat)}</span>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("refreshBtn").addEventListener("click", renderGames);
+      renderGames();
+    })();
+  </script>
+</body>
+</html>

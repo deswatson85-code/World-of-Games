@@ -1394,7 +1394,6 @@ function renderEpisodesPage() {
         }
     });
 
-
     if (document.getElementById('totalEpisodeGames')) {
         document.getElementById('totalEpisodeGames').innerText = episodeGames.length;
     }
@@ -1455,5 +1454,56 @@ function renderEpisodesPage() {
     setupSubPagePagination('paginationEpisodes', filtered.length, currentEpisodesPage, (newPage) => {
         currentEpisodesPage = newPage;
         renderEpisodesPage();
+    });
+}
+function renderEpisodeDrawer() {
+    const listEl = document.getElementById('epDrawerList');
+    const emptyEl = document.getElementById('epDrawerEmpty');
+    const summaryEl = document.getElementById('epDrawerSummary');
+    const fillEl = document.getElementById('epProgressFill');
+    if (!listEl) return;
+
+    const entry = activeEpisodeGameId
+        ? getEpisodeEntry(activeEpisodeGameId)
+        : { levels: [] };
+    const levels = Array.isArray(entry.levels) ? entry.levels : [];
+
+    const visibleLevels = levels.filter(lvl => {
+        if (activeEpisodeFilter === 'completed') return lvl.status === 'completed';
+        if (activeEpisodeFilter === 'pending') return lvl.status !== 'completed';
+        return true;
+    });
+
+    const doneCount = levels.filter(lvl => lvl.status === 'completed').length;
+    const totalCount = levels.length;
+    const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+    if (summaryEl) summaryEl.innerText = `${doneCount} / ${totalCount} Completed (${pct}%)`;
+    if (fillEl) fillEl.style.width = `${pct}%`;
+
+    listEl.innerHTML = '';
+    if (visibleLevels.length === 0) {
+        if (emptyEl) emptyEl.style.display = 'block';
+        return;
+    }
+    if (emptyEl) emptyEl.style.display = 'none';
+
+    visibleLevels.forEach((lvl, idx) => {
+        const isDone = lvl.status === 'completed';
+        const row = document.createElement('div');
+        row.className = 'ep-row';
+        row.innerHTML = `
+            <div class="ep-row-left">
+                <span class="ep-row-num">${lvl.num || idx + 1}.</span>
+                <span class="ep-row-title ${isDone ? 'is-done' : ''}">${lvl.title || 'Untitled'}</span>
+            </div>
+            <div class="ep-row-actions">
+                <button type="button" class="ep-status-btn ${isDone ? 'is-done' : ''}" onclick="toggleEpisodeItem('${lvl.id}')">
+                    ${isDone ? '✓' : '○'}
+                </button>
+                <button type="button" class="btn-action btn-del" onclick="deleteEpisodeItem('${lvl.id}')">✕</button>
+            </div>
+        `;
+        listEl.appendChild(row);
     });
 }

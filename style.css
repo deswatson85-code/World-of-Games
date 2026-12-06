@@ -47,19 +47,7 @@ html, body {
     width: 100vw;
     overflow: hidden;
 }
-/* Episode progress bar sizing on episodes.html */
-#episodesPageBody .progress-container {
-    width: 100%;
-    min-width: 140px;
-    height: 20px;
-    box-sizing: border-box;
-}
 
-#episodesPageBody .progress-text {
-    padding: 0 8px;
-    white-space: nowrap;
-    font-size: 12px;
-}
 .sidebar-entry {
     width: 380px;
     background-color: var(--table-bg);
@@ -1293,7 +1281,6 @@ th:nth-child(11),
 #gameTable tbody tr:last-child td {
     border-bottom: none !important;
 }
-/* Episode drawer scrolling fix */
 #epDrawerPanel {
     display: flex;
     flex-direction: column;
@@ -1316,6 +1303,7 @@ th:nth-child(11),
     min-height: 0;
     overflow: visible;
 }
+
 /* Lock background scroll when episode drawer is open */
 body:has(#epDrawerPanel.is-open) {
     overflow: hidden !important;
