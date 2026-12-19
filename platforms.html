@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World of Games — Platforms Directory</title>
+    <link href="https://fonts.googleapis.com/css2?family=Audiowide&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .platforms-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 25px 20px 50px;
+        }
+
+        .platforms-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+            margin-bottom: 24px;
+        }
+
+        .platforms-topbar h1 {
+            margin: 0;
+            font-size: 1.8rem;
+            color: var(--accent-color);
+            letter-spacing: 1.5px;
+        }
+
+        .platforms-subtitle {
+            margin: 6px 0 0;
+            font-size: 12px;
+            color: var(--secondary-text);
+        }
+
+        .platform-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .platform-controls input {
+            flex: 1;
+            min-width: 240px;
+            height: 38px;
+        }
+
+        .platform-filter-group {
+            display: flex;
+            gap: 8px;
+        }
+
+        .platform-filter-btn {
+            background: var(--table-bg);
+            color: var(--secondary-text);
+            border: 1px solid var(--border-color);
+            padding: 0 14px;
+            height: 38px;
+            border-radius: 6px;
+            font-family: 'Audiowide', cursive;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .platform-filter-btn:hover,
+        .platform-filter-btn.active {
+            border-color: var(--clickable-blue);
+            color: #ffffff;
+            background: #1c2128;
+        }
+
+        .platform-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+
+        .platform-card {
+            background: var(--table-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 18px;
+            text-decoration: none;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 14px;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            position: relative;
+        }
+
+        .platform-card.is-live:hover {
+            transform: translateY(-3px);
+            border-color: var(--clickable-blue);
+            box-shadow: 0 6px 20px rgba(88, 166, 255, 0.18);
+        }
+
+        .platform-card.is-planned {
+            opacity: 0.55;
+            cursor: default;
+            border-style: dashed;
+        }
+
+        .platform-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .platform-brand-tag {
+            font-size: 10px;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 4px;
+            background: rgba(88, 166, 255, 0.15);
+            color: var(--clickable-blue);
+            border: 1px solid rgba(88, 166, 255, 0.35);
+        }
+
+        .platform-status-pill {
+            font-size: 10px;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        .platform-status-pill.live {
+            background: rgba(46, 160, 67, 0.15);
+            color: #3fb950;
+            border: 1px solid rgba(46, 160, 67, 0.4);
+        }
+
+        .platform-status-pill.planned {
+            background: rgba(139, 148, 158, 0.15);
+            color: #8b949e;
+            border: 1px solid rgba(139, 148, 158, 0.3);
+        }
+
+        .platform-name {
+            font-size: 15px;
+            color: #ffffff;
+            margin: 4px 0 0;
+            line-height: 1.35;
+        }
+
+        .platform-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid var(--border-color);
+            padding-top: 10px;
+            font-size: 11px;
+            color: var(--secondary-text);
+        }
+
+        .platform-stats strong {
+            color: var(--accent-color);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="platforms-wrapper">
+        <header class="platforms-topbar">
+            <div>
+                <h1>PLATFORMS DIRECTORY</h1>
+                <p class="platforms-subtitle">Select a dedicated console or system page to view its library</p>
+            </div>
+            <a href="WOG.html" class="hub-back-btn">← Back to Main Hub</a>
+        </header>
+
+        <!-- Summary Row -->
+        <div class="stats-row" style="justify-content: flex-start; flex-wrap: wrap;">
+            <div class="stat-box">
+                <span class="stat-label">ACTIVE PAGES</span>
+                <span id="activePlatformsCount" class="stat-number">0</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">PLANNED PLATFORMS</span>
+                <span id="plannedPlatformsCount" class="stat-number" style="color: var(--clickable-blue);">0</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-label">TOTAL SYSTEMS</span>
+                <span id="totalPlatformsCount" class="stat-number" style="color: var(--total-color);">0</span>
+            </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="platform-controls">
+            <input type="text" id="platformSearchInput" placeholder="Filter platforms (e.g. Sony, Nintendo, Xbox, Windows)..." oninput="renderPlatformCards()">
+            <div class="platform-filter-group">
+                <button type="button" class="platform-filter-btn active" data-pfilter="all" onclick="setPlatformFilter('all', this)">ALL</button>
+                <button type="button" class="platform-filter-btn" data-pfilter="live" onclick="setPlatformFilter('live', this)">ACTIVE PAGES</button>
+                <button type="button" class="platform-filter-btn" data-pfilter="planned" onclick="setPlatformFilter('planned', this)">COMING SOON</button>
+            </div>
+        </div>
+
+        <!-- Platform Cards Grid -->
+        <div id="platformGrid" class="platform-grid"></div>
+    </div>
+
+         <script>
+        // =========================================================================
+        // PLATFORM CONFIGURATION LIST
+        // When you create a new platform HTML page:
+        // 1. Set `url` to your exact filename (e.g., 'ps5.html' or 'windows.html')
+        // 2. Change `ready: false` to `ready: true`
+        // `dbName` matches the exact Platform string stored in your game database.
+        // =========================================================================
+        const PLATFORM_PAGES = [
+            // --- LIVE PAGES (Update these filenames if yours are named differently) ---
+            { dbName: "Sony Playstation 1", label: "Sony PlayStation 1", brand: "Sony", url: "ps1.html", ready: true },
+            { dbName: "Sony Playstation 2", label: "Sony PlayStation 2", brand: "Sony", url: "ps2.html", ready: true },
+            { dbName: "Sony Playstation 3", label: "Sony PlayStation 3", brand: "Sony", url: "ps3.html", ready: true },
+            { dbName: "Sony Playstation 4", label: "Sony PlayStation 4", brand: "Sony", url: "ps4.html", ready: true },
+            
+
+            // --- PLANNED PAGES (Flip `ready: true` and set `url` as you build them) ---
+            { dbName: "Sony Playstation 5", label: "Sony PlayStation 5", brand: "Sony", url: "ps5.html", ready: true },
+            { dbName: "PSP", label: "PlayStation Portable (PSP)", brand: "Sony", url: "psp.html", ready: true },
+            { dbName: "Windows", label: "Windows PC", brand: "PC", url: "windows.html", ready: true },
+            { dbName: "Microsoft Xbox", label: "Microsoft Xbox", brand: "Microsoft", url: "xbox.html", ready: true },
+            { dbName: "Microsoft Xbox 360", label: "Microsoft Xbox 360", brand: "Microsoft", url: "xbox360.html", ready: true },
+            { dbName: "Microsoft Xbox One", label: "Microsoft Xbox One", brand: "Microsoft", url: "xboxone.html", ready: true },
+            { dbName: "NES", label: "Nintendo Entertainment System", brand: "Nintendo", url: "nes.html", ready: true },
+            { dbName: "Super Nintendo", label: "Super Nintendo (SNES)", brand: "Nintendo", url: "snes.html", ready: true },
+            { dbName: "Nintendo 64", label: "Nintendo 64", brand: "Nintendo", url: "n64.html", ready: true },
+            { dbName: "Nintendo GameCube", label: "Nintendo GameCube", brand: "Nintendo", url: "gamecube.html", ready: true },
+            { dbName: "Nintendo Wii", label: "Nintendo Wii", brand: "Nintendo", url: "wii.html", ready: true },
+            { dbName: "Nintendo DS", label: "Nintendo DS", brand: "Nintendo", url: "nds.html", ready: true },
+            { dbName: "Sega Megadrive", label: "Sega Mega Drive", brand: "Sega", url: "megadrive.html", ready: true },
+            { dbName: "Sega Dreamcast", label: "Sega Dreamcast", brand: "Sega", url: "dreamcast.html", ready: true },
+            { dbName: "Atari 2600", label: "Atari 2600", brand: "Atari", url: "atari2600.html", ready: true },
+            { dbName: "Atari 600/800/XL", label: "Atari 600 / 800 / XL", brand: "Atari", url: "atari800.html", ready: true },
+            { dbName: "Atari ST/STE", label: "Atari ST / STE", brand: "Atari", url: "atarist.html", ready: true }
+        ];
+
+        let currentPlatformFilter = 'all';
+
+        function setPlatformFilter(filter, btnEl) {
+            currentPlatformFilter = filter;
+            document.querySelectorAll('.platform-filter-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) btnEl.classList.add('active');
+            renderPlatformCards();
+        }
+
+        function getPlatformGameStats(dbName) {
+            try {
+                const games = JSON.parse(localStorage.getItem('worldOfGamesData') || '[]');
+                let total = 0;
+                let completed = 0;
+
+                games.forEach(g => {
+                    // Column 7 stores comma-separated platforms (e.g., "Sony Playstation 3, Windows")
+                    const plats = (g[7] || '').toString().split(',').map(p => p.trim().toLowerCase());
+                    if (plats.includes(dbName.toLowerCase())) {
+                        total++;
+                        if ((g[11] || '').toString().trim().toLowerCase() === 'completed') {
+                            completed++;
+                        }
+                    }
+                });
+
+                return { total, completed };
+            } catch (e) {
+                return { total: 0, completed: 0 };
+            }
+        }
+
+        function renderPlatformCards() {
+            const grid = document.getElementById('platformGrid');
+            const searchTerm = (document.getElementById('platformSearchInput').value || '').trim().toLowerCase();
+
+            const activeCount = PLATFORM_PAGES.filter(p => p.ready).length;
+            const plannedCount = PLATFORM_PAGES.filter(p => !p.ready).length;
+
+            document.getElementById('activePlatformsCount').innerText = activeCount;
+            document.getElementById('plannedPlatformsCount').innerText = plannedCount;
+            document.getElementById('totalPlatformsCount').innerText = PLATFORM_PAGES.length;
+
+            const filtered = PLATFORM_PAGES.filter(p => {
+                const matchesTab =
+                    currentPlatformFilter === 'all' ||
+                    (currentPlatformFilter === 'live' && p.ready) ||
+                    (currentPlatformFilter === 'planned' && !p.ready);
+
+                const matchesSearch =
+                    !searchTerm ||
+                    p.label.toLowerCase().includes(searchTerm) ||
+                    p.brand.toLowerCase().includes(searchTerm) ||
+                    p.dbName.toLowerCase().includes(searchTerm);
+
+                return matchesTab && matchesSearch;
+            });
+
+            grid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 30px; color: var(--secondary-text);">No platforms match your filter.</div>`;
+                return;
+            }
+
+            filtered.forEach(plat => {
+                const stats = getPlatformGameStats(plat.dbName);
+                const card = document.createElement(plat.ready ? 'a' : 'div');
+                card.className = `platform-card ${plat.ready ? 'is-live' : 'is-planned'}`;
+
+                if (plat.ready) {
+                    card.href = plat.url;
+                }
+
+                card.innerHTML = `
+                    <div>
+                        <div class="platform-card-header">
+                            <span class="platform-brand-tag">${plat.brand}</span>
+                            <span class="platform-status-pill ${plat.ready ? 'live' : 'planned'}">
+                                ${plat.ready ? 'OPEN PAGE →' : 'COMING SOON'}
+                            </span>
+                        </div>
+                        <h3 class="platform-name">${plat.label}</h3>
+                    </div>
+                    <div class="platform-stats">
+                        <span>GAMES: <strong>${stats.total}</strong></span>
+                        <span>COMPLETED: <strong style="color: #3fb950;">${stats.completed}</strong></span>
+                    </div>
+                `;
+
+                grid.appendChild(card);
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', renderPlatformCards);
+    </script>
+</body>
+</html>

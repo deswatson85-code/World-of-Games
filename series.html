@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World of Games — Series Timeline</title>
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="gameStyle.css" />
+  <link rel="icon" type="image/png" href="Images/favicon.png" />
+  <style>
+    .series-wrapper {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 25px 20px 50px;
+    }
+
+    .series-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 16px;
+      margin-bottom: 24px;
+    }
+
+    .series-topbar h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      color: var(--accent-color);
+      letter-spacing: 1.5px;
+    }
+
+    .series-subtitle {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--secondary-text);
+    }
+
+    .series-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 14px;
+      background: var(--table-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .series-select-group {
+      flex: 1;
+      min-width: 240px;
+      margin-bottom: 0;
+    }
+
+    .series-select-group label {
+      font-size: 11px;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    #seriesSelect {
+      height: 38px;
+      font-size: 13px;
+    }
+
+    .series-sort-btn {
+      height: 38px;
+      padding: 0 14px;
+      background: #21262d;
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-family: 'Audiowide', cursive;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .series-sort-btn:hover {
+      border-color: var(--clickable-blue);
+      color: var(--clickable-blue);
+    }
+
+    .series-year-cell {
+      color: var(--year-color) !important;
+      font-weight: bold;
+    }
+
+    .series-title-cell {
+      font-weight: bold;
+      color: #ffffff !important;
+    }
+
+    .series-title-cell.is-completed {
+      color: #3fb950 !important;
+    }
+
+    .series-platform-cell {
+      color: #58a6ff !important;
+    }
+
+    .series-date-cell {
+      color: #f85149 !important;
+    }
+
+    .series-empty {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--secondary-text);
+    }
+    #seriesTable tbody tr td.series-year-cell {
+      color: var(--year-color) !important;
+      font-weight: bold;
+    }
+
+    #seriesTable tbody tr td.series-title-cell {
+      color: #ffffff !important;
+      font-weight: bold;
+    }
+
+    #seriesTable tbody tr td.series-title-cell.is-completed {
+      color: #3fb950 !important;
+    }
+
+    #seriesTable tbody tr td.series-platform-cell {
+      color: #58a6ff !important;
+    }
+
+    #seriesTable tbody tr td.series-date-cell {
+      color: #f85149 !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="series-wrapper">
+    <header class="series-topbar">
+      <div>
+        <h1>SERIES BY RELEASE YEAR</h1>
+        <p class="series-subtitle">Select a series from WOG to view entries ordered by release year</p>
+      </div>
+      <div class="controls">
+        <a href="WOG.html" class="hub-back-btn">← Main Hub</a>
+        <a href="platforms.html" class="btn-secondary">Platforms</a>
+        <a href="episodes.html" class="btn-secondary">Episodes</a>
+        <button type="button" id="refreshSeriesBtn" class="btn-secondary">Refresh</button>
+      </div>
+    </header>
+
+    <div class="series-toolbar">
+      <div class="form-group series-select-group">
+        <label for="seriesSelect">Select Series</label>
+        <select id="seriesSelect" onchange="renderSelectedSeries()">
+          <option value="">-- Choose a Series --</option>
+        </select>
+      </div>
+      <button type="button" id="yearSortBtn" class="series-sort-btn" onclick="toggleYearSort()">
+        Year: Oldest → Newest ↑
+      </button>
+    </div>
+
+    <div class="stats-row" style="justify-content: flex-start; flex-wrap: wrap;">
+      <div class="stat-box">
+        <span class="stat-label">GAMES IN SERIES</span>
+        <span id="seriesGameCount" class="stat-number">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">COMPLETED</span>
+        <span id="seriesCompletedCount" class="stat-number" style="color: #3fb950;">0</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">YEAR SPAN</span>
+        <span id="seriesYearSpan" class="stat-number" style="color: var(--year-color); font-size: 18px;">—</span>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table id="seriesTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Year</th>
+            <th>Game Name</th>
+            <th>Platform</th>
+            <th>Date Done</th>
+          </tr>
+        </thead>
+        <tbody id="seriesTableBody">
+          <tr>
+            <td colspan="5" class="series-empty">Select a series from the dropdown above.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "worldOfGamesData";
+      let sortAscending = true;
+      let parsedGames = [];
+
+      function normalizeStr(val) {
+        return String(val == null ? "" : val).trim();
+      }
+
+      // WOG 12-column row structure:
+      // [0] ID, [1] Name, [2] Year, [3] Publisher, [4] Genre,
+      // [5] Series, [6] Launch, [7] Platform, [8] Date Done,
+      // [9] Ach Total, [10] Ach Earned, [11] Status
+      function loadGamesFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return [];
+          const data = JSON.parse(raw);
+          const list = Array.isArray(data)
+            ? data
+            : (data && Array.isArray(data.games) ? data.games : []);
+
+          return list
+            .filter(Array.isArray)
+            .map(row => ({
+              id: normalizeStr(row[0]),
+              name: normalizeStr(row[1]),
+              yearRaw: normalizeStr(row[2]),
+              seriesList: normalizeStr(row[5])
+                .split(/[,;|]+/)
+                .map(s => s.trim())
+                .filter(Boolean),
+              platform: normalizeStr(row[7]),
+              dateDone: normalizeStr(row[8]),
+              status: normalizeStr(row[11]) || "Backlog"
+            }))
+            .filter(g => g.name);
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function getReleaseYearNumber(yearStr) {
+        const match = String(yearStr || "").match(/\b(19\d{2}|20\d{2})\b/);
+        if (match) return parseInt(match[1], 10);
+        const numeric = parseInt(yearStr, 10);
+        return Number.isNaN(numeric) ? null : numeric;
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function getSeriesFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        const rawSeries = params.get("series");
+        return rawSeries ? normalizeStr(rawSeries) : "";
+      }
+
+      function populateSeriesDropdown(preserveSelection = true) {
+        const selectEl = document.getElementById("seriesSelect");
+        const urlSeries = getSeriesFromUrl();
+        const previousValue = urlSeries || (preserveSelection ? selectEl.value : "");
+
+        const seriesMap = new Map();
+        parsedGames.forEach(game => {
+          game.seriesList.forEach(s => {
+            const key = s.toLowerCase();
+            if (!seriesMap.has(key)) {
+              seriesMap.set(key, s);
+            }
+          });
+        });
+
+        const sortedSeries = Array.from(seriesMap.values()).sort((a, b) =>
+          a.localeCompare(b, undefined, { sensitivity: "base" })
+        );
+
+        selectEl.innerHTML = `<option value="">-- Choose a Series (${sortedSeries.length}) --</option>`;
+        sortedSeries.forEach(seriesName => {
+          const opt = document.createElement("option");
+          opt.value = seriesName;
+          opt.textContent = seriesName;
+          selectEl.appendChild(opt);
+        });
+
+        if (previousValue) {
+          const matched = sortedSeries.find(s => s.toLowerCase() === previousValue.toLowerCase());
+          if (matched) {
+            selectEl.value = matched;
+          } else if (urlSeries) {
+            const customOpt = document.createElement("option");
+            customOpt.value = urlSeries;
+            customOpt.textContent = urlSeries;
+            selectEl.appendChild(customOpt);
+            selectEl.value = urlSeries;
+          }
+        }
+      }
+
+      window.toggleYearSort = function () {
+        sortAscending = !sortAscending;
+        const btn = document.getElementById("yearSortBtn");
+        btn.textContent = sortAscending ? "Year: Oldest → Newest ↑" : "Year: Newest → Oldest ↓";
+        renderSelectedSeries();
+      };
+
+      window.renderSelectedSeries = function () {
+        const selectEl = document.getElementById("seriesSelect");
+        const tbody = document.getElementById("seriesTableBody");
+        const countEl = document.getElementById("seriesGameCount");
+        const completedEl = document.getElementById("seriesCompletedCount");
+        const spanEl = document.getElementById("seriesYearSpan");
+
+        const selectedSeries = normalizeStr(selectEl.value);
+        if (!selectedSeries) {
+          countEl.textContent = "0";
+          completedEl.textContent = "0";
+          spanEl.textContent = "—";
+          tbody.innerHTML = `<tr><td colspan="5" class="series-empty">Select a series from the dropdown above.</td></tr>`;
+          return;
+          tbody.innerHTML = matches.map((game, idx) => {
+          const isCompleted = game.status.toLowerCase() === "completed";
+          const titleColor = isCompleted ? "#3fb950" : "#ffffff";
+
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td class="series-year-cell">${escapeHtml(game.yearRaw || "—")}</td>
+              <td class="series-title-cell ${isCompleted ? "is-completed" : ""}" style="color: ${titleColor} !important;">${escapeHtml(game.name)}</td>
+              <td class="series-platform-cell" style="color: #58a6ff !important;">${escapeHtml(game.platform || "—")}</td>
+              <td class="series-date-cell" style="color: #f85149 !important;">${escapeHtml(game.dateDone || "—")}</td>
+            </tr>
+          `;
+        }).join("");
+        }
+        
+        const targetKey = selectedSeries.toLowerCase();
+        const matches = parsedGames.filter(g =>
+          g.seriesList.some(s => s.toLowerCase() === targetKey)
+        );
+
+        matches.sort((a, b) => {
+          const yearA = getReleaseYearNumber(a.yearRaw);
+          const yearB = getReleaseYearNumber(b.yearRaw);
+
+          if (yearA === null && yearB === null) {
+            return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+          }
+          if (yearA === null) return 1;
+          if (yearB === null) return -1;
+
+          if (yearA !== yearB) {
+            return sortAscending ? yearA - yearB : yearB - yearA;
+          }
+
+          return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+        });
+
+        const completedTotal = matches.filter(
+          g => g.status.toLowerCase() === "completed"
+        ).length;
+
+        const validYears = matches
+          .map(g => getReleaseYearNumber(g.yearRaw))
+          .filter(y => y !== null);
+
+        countEl.textContent = matches.length;
+        completedEl.textContent = completedTotal;
+
+        if (validYears.length === 0) {
+          spanEl.textContent = "—";
+        } else {
+          const minYear = Math.min(...validYears);
+          const maxYear = Math.max(...validYears);
+          spanEl.textContent = minYear === maxYear ? `${minYear}` : `${minYear} – ${maxYear}`;
+        }
+
+        if (matches.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="series-empty">No games found in series "${escapeHtml(selectedSeries)}".</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = matches.map((game, idx) => {
+          const isCompleted = game.status.toLowerCase() === "completed";
+
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td class="series-year-cell">${escapeHtml(game.yearRaw || "—")}</td>
+              <td class="series-title-cell ${isCompleted ? "is-completed" : ""}">${escapeHtml(game.name)}</td>
+              <td class="series-platform-cell">${escapeHtml(game.platform || "—")}</td>
+              <td class="series-date-cell">${escapeHtml(game.dateDone || "—")}</td>
+            </tr>
+          `;
+        }).join("");
+      };
+
+      function init() {
+        parsedGames = loadGamesFromStorage();
+        populateSeriesDropdown(true);
+        renderSelectedSeries();
+      }
+
+      document.getElementById("refreshSeriesBtn").addEventListener("click", init);
+      window.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>

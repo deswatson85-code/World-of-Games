@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World of Games — SNES</title>
+  <link rel="stylesheet" href="gameStyle.css">
+  <link rel="icon" type="image/png" href="Images/favicon.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <div class="title-group">
+        <h1>SNES Games</h1>
+        <p>Completed games sorted by Date Done year ascending, then remaining games alphabetically</p>
+      </div>
+      <div class="controls">
+        <a href="platforms.html" class="btn">Hub</a>
+        <a href="WOG.html" class="btn">All Games</a>
+        <a href="playing-list.html" class="btn">Playing List</a>
+        <button type="button" id="refreshBtn" class="btn">Refresh Data</button>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-pill">Total SNES Games: <strong id="totalCount">0</strong></div>
+      <div class="stat-pill">Completed: <strong id="completedCount">0</strong></div>
+      <div class="stat-pill">Other: <strong id="otherCount">0</strong></div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-name">Game Name</th>
+            <th class="col-date">Date Done</th>
+            <th class="col-stat">Stat</th>
+          </tr>
+        </thead>
+        <tbody id="gamesTableBody">
+          <tr>
+            <td colspan="3" class="empty-state">Loading games from localStorage...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "worldOfGamesData";
+      const PLATFORM_LABEL = "SNES";
+      const EXACT_MATCHES = ["snes", "super nintendo", "super nintendo entertainment system", "super famicom"];
+      const SUBSTRING_MATCHES = [];
+
+      function normalizeStr(val) {
+        return String(val == null ? "" : val).trim().toLowerCase();
+      }
+
+      // Each entry in worldOfGamesData is a 12-element array:
+      // [0] id, [1] title, [2] year, [3] developer, [4] genre,
+      // [5] extra, [6] launcher, [7] platform, [8] dateDone,
+      // [9] extra, [10] extra, [11] status
+      function parseRow(entry) {
+        if (Array.isArray(entry)) {
+          return {
+            title: entry[1] ?? "",
+            year: entry[2] ?? "",
+            dateDone: String(entry[8] ?? "").trim(),
+            platform: entry[7] ?? "",
+            status: entry[11] ?? ""
+          };
+        }
+        if (entry && typeof entry === "object") {
+          return {
+            title: entry.title ?? entry.name ?? entry.gameName ?? "",
+            year: entry.year ?? "",
+            dateDone: entry.dateDone ?? entry.date_done ?? entry.completedDate ?? "",
+            platform: entry.platform ?? entry.platforms ?? "",
+            status: entry.status ?? entry.stat ?? ""
+          };
+        }
+        return null;
+      }
+
+      function extractRows(rawData) {
+        if (!rawData) return [];
+        const parsed = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+
+        let list = [];
+        if (Array.isArray(parsed)) {
+          list = parsed;
+        } else if (parsed && typeof parsed === "object") {
+          if (Array.isArray(parsed.games)) list = parsed.games;
+          else if (Array.isArray(parsed.database)) list = parsed.database;
+          else if (Array.isArray(parsed.items)) list = parsed.items;
+          else if (Array.isArray(parsed.data)) list = parsed.data;
+          else list = Object.values(parsed);
+        }
+
+        return list.map(parseRow).filter(Boolean);
+      }
+
+      function hasPlatform(row) {
+        const rawPlatform = row.platform;
+        const parts = Array.isArray(rawPlatform)
+          ? rawPlatform.map(normalizeStr)
+          : normalizeStr(rawPlatform).split(/[,;|]+/).map(s => s.trim()).filter(Boolean);
+
+        return parts.some(val =>
+          EXACT_MATCHES.includes(val) ||
+          SUBSTRING_MATCHES.some(sub => val.includes(sub))
+        );
+      }
+
+      function isCompleted(row) {
+        const status = normalizeStr(row.status);
+        return status === "completed" || status === "complete" || status === "finished";
+      }
+
+      function getDateDoneYear(row) {
+        const matches = String(row.dateDone ?? "").match(/\b(19\d{2}|20\d{2})\b/g);
+        if (!matches || matches.length === 0) return Number.MAX_SAFE_INTEGER;
+        return Math.min(...matches.map(y => parseInt(y, 10)));
+      }
+
+      function escapeHtml(str) {
+        return String(str == null ? "" : str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      function formatDateDone(rawDate) {
+        const cleaned = String(rawDate ?? "").trim();
+        if (!cleaned) return "—";
+        const parts = cleaned
+          .split(/\s*(?:[,;|\n&]+|\s+\/\s+|\s+and\s+)\s*/i)
+          .map(s => s.trim())
+          .filter(Boolean);
+        if (parts.length <= 1) {
+          return escapeHtml(cleaned);
+        }
+        return parts.map(part => `<span class="date-line">${escapeHtml(part)}</span>`).join("");
+      }
+
+      function renderGames() {
+        const tbody = document.getElementById("gamesTableBody");
+        const totalEl = document.getElementById("totalCount");
+        const completedEl = document.getElementById("completedCount");
+        const otherEl = document.getElementById("otherCount");
+
+        let rows = [];
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          rows = extractRows(raw);
+        } catch (err) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="3" class="empty-state">
+                Could not read <code>${escapeHtml(STORAGE_KEY)}</code> from localStorage.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        const filteredGames = rows.filter(hasPlatform);
+
+        filteredGames.sort((a, b) => {
+          const compA = isCompleted(a) ? 0 : 1;
+          const compB = isCompleted(b) ? 0 : 1;
+          if (compA !== compB) return compA - compB;
+
+          const titleA = normalizeStr(a.title);
+          const titleB = normalizeStr(b.title);
+
+          if (compA === 0 && compB === 0) {
+            const doneYearA = getDateDoneYear(a);
+            const doneYearB = getDateDoneYear(b);
+            if (doneYearA !== doneYearB) return doneYearA - doneYearB;
+          }
+
+          return titleA.localeCompare(titleB);
+        });
+
+        const completedCount = filteredGames.filter(isCompleted).length;
+        totalEl.textContent = filteredGames.length;
+        completedEl.textContent = completedCount;
+        otherEl.textContent = filteredGames.length - completedCount;
+
+        if (filteredGames.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="3" class="empty-state">
+                No games found with platform <strong>${escapeHtml(PLATFORM_LABEL)}</strong> in <code>${escapeHtml(STORAGE_KEY)}</code>.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = filteredGames.map((game) => {
+          const title = game.title || "Untitled";
+          const dateDoneHtml = formatDateDone(game.dateDone);
+          const stat = game.status || "Unknown";
+          const completed = isCompleted(game);
+
+          return `
+            <tr class="${completed ? "is-completed" : ""}">
+              <td class="col-name">${escapeHtml(title)}</td>
+              <td class="col-date">${dateDoneHtml}</td>
+              <td class="col-stat">
+                <span class="status-badge ${completed ? "completed" : ""}">${escapeHtml(stat)}</span>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("refreshBtn").addEventListener("click", renderGames);
+      renderGames();
+    })();
+  </script>
+</body>
+</html>
