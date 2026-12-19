@@ -774,6 +774,7 @@ function renderTable() {
         if (!achievementsHtml) {
             achievementsHtml = `<span style="color: #484f58;">—</span>`;
         }
+
         let epLabel = '+ EPS';
         const gameUid = getGameUniqueId(game, realIndex);
         try {
@@ -789,13 +790,19 @@ function renderTable() {
             // Keep default '+ EPS' label
         }
 
+        const seriesRaw = (game[5] || '').toString();
+        const seriesAttr = seriesRaw
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
         row.innerHTML = `
             <td style="color: var(--year-color); vertical-align: middle;">${start + i + 1}</td>
             <td style="font-weight: bold; color: #ffffff;">${game[1]}</td>
             <td class="clickable-cell" onclick="location.href='WOG.html?filter=${game[2]}';">${game[2]}</td>
             <td class="clickable-cell" onclick="location.href='WOG.html?filter=${game[3]}';">${game[3]}</td>
             <td class="clickable-cell" onclick="location.href='WOG.html?filter=${game[4]}';">${game[4]}</td>
-            <td class="clickable-cell" onclick="location.href='WOG.html?filter=${game[5]}';">${game[5]}</td>
+            <td class="clickable-cell" data-series="${seriesAttr}" onclick="location.href='series.html?series=' + encodeURIComponent(this.getAttribute('data-series') || '');">${seriesRaw}</td>
             <td class="clickable-cell" onclick="location.href='WOG.html?filter=${game[6]}';">${launchesHtml}</td>
             <td class="clickable-cell" onclick="location.href='WOG.html?filter=${game[7]}';">${platformsHtml}</td>
             <td class="clickable-cell" style="color: #f85149;" onclick="location.href='WOG.html?filter=${game[8]}';">${datesHtml}</td>
