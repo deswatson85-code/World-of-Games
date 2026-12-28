@@ -280,8 +280,6 @@
   <script>
     (function () {
       const GAMES_KEY = "worldOfGamesData";
-
-      // Adjust these indices if your worldOfGamesData row layout differs
       const COLS = {
         title: 1,
         year: 2,
@@ -310,7 +308,7 @@
         return m ? parseInt(m[1], 10) : 9999;
       }
 
-      function hasDateDone(row) {
+      function isDone(row) {
         const d = str(row[COLS.dateDone]);
         if (d && d !== "—" && d !== "-" && d !== "0") return true;
         return str(row[COLS.status]).toLowerCase() === "completed";
@@ -324,6 +322,7 @@
           const list = Array.isArray(parsed) ? parsed : (parsed && parsed.games) || [];
           return list.filter(Array.isArray);
         } catch (e) {
+          console.error("Failed to parse worldOfGamesData:", e);
           return [];
         }
       }
@@ -335,33 +334,15 @@
         games.forEach((row, idx) => {
           const series = str(row[COLS.series]);
           if (!series) return;
-          if (!groups.has(series)) groups.set(series, []);
-          groups.get(series).push({ row, idx });
+          const key = series.toLowerCase();
+          if (!groups.has(key)) groups.set(key, { label: series, items: [] });
+          groups.get(key).items.push({ row, idx });
         });
-          groups.forEach((items, series) => {
-          if (items.length <= 1) return; // Skip single-game entries
 
-          items.sort((a, b) => {
-            const ya = parseYear(a.row[COLS.year]);
-            const yb = parseYear(b.row[COLS.year]);
-            return ya !== yb ? ya - yb : a.idx - b.idx;
-          });
-
-          const total = items.length;
-          const completedCount = items.filter(x => hasDateDone(x.row)).length;
-          const nextItem = items.find(x => !hasDateDone(x.row)) || null;
-
-          summary.push({
-            series,
-            total,
-            completedCount,
-            nextTitle: nextItem ? (str(nextItem.row[COLS.title]) || "Untitled") : null,
-            nextYear: nextItem ? (str(nextItem.row[COLS.year]) || "—") : "—",
-            nextPlatform: nextItem ? (str(nextItem.row[COLS.platform]) || "—") : "—"
-          });
-        }); 
         const summary = [];
-        groups.forEach((items, series) => {
+        groups.forEach(({ label, items }) => {
+          if (items.length <= 1) return;
+
           items.sort((a, b) => {
             const ya = parseYear(a.row[COLS.year]);
             const yb = parseYear(b.row[COLS.year]);
@@ -369,21 +350,19 @@
           });
 
           const total = items.length;
-          const completedCount = items.filter(x => hasDateDone(x.row)).length;
-          const nextItem = items.find(x => !hasDateDone(x.row)) || null;
+          const completedCount = items.filter(x => isDone(x.row)).length;
+          const nextItem = items.find(x => !isDone(x.row)) || null;
 
           summary.push({
-            series,
+            series: label,
             total,
             completedCount,
-            nextTitle: nextItem ? (str(nextItem.row[COLS.title]) || "Untitled") : null,
-            nextYear: nextItem ? (str(nextItem.row[COLS.year]) || "—") : "—",
-            nextPlatform: nextItem ? (str(nextItem.row[COLS.platform]) || "—") : "—"
+            nextTitle: nextItem ? (str(nextItem.row[COLS.title]) || "Untitled") : null
           });
         });
 
         summary.sort((a, b) => a.series.localeCompare(b.series, undefined, { sensitivity: "base" }));
-        return summary;
+        return { totalGames: games.length, summary };
       }
 
       function populateDropdown() {
@@ -394,8 +373,8 @@
           const opt = document.createElement("option");
           opt.value = item.series;
           opt.textContent = item.nextTitle
-            ? `${item.series} → ${item.nextTitle} (${item.nextYear})`
-            : `${item.series} (Complete)`;
+            ? `${item.series} → ${item.nextTitle}`
+            : `${item.series} (All dated)`;
           sel.appendChild(opt);
         });
         if (prev && rowsSummary.some(r => r.series === prev)) sel.value = prev;
@@ -412,8 +391,28 @@
         } else if (mode === "unfinished") {
           list = list.filter(r => r.nextTitle !== null);
         }
+
+        if (q) {
+          list = list.filter(r =>
+            r.series.toLowerCase().includes(q) ||
+            (r.nextTitle && r.nextTitle.toLowerCase().includes(q))
+          );
+        }
+
+        const spot = document.getElementById("spotCard");
+        const top = list.find(r => r.nextTitle !== null) || null;
+        if (top) {
+          spot.classList.add("visible");
+          document.getElementById("spotSeries").textContent = top.series;
+          document.getElementById("spotGame").textContent = `Next: ${top.nextTitle}`;
+          document.getElementById("spotMeta").textContent = `${top.completedCount}/${top.total} dated`;
+        } else {
+          spot.classList.remove("visible");
+        }
+
+        const tbody = document.getElementById("seriesBody");
         if (list.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="2" class="empty-msg">No series with more than 1 game found (check COLS.series and COLS.dateDone).</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="2" class="empty-msg">No multi-game series match the current filter.</td></tr>`;
           return;
         }
 
@@ -423,49 +422,14 @@
             <td class="col-game ${r.nextTitle ? "" : "done"}">${esc(r.nextTitle || "All games dated")}</td>
           </tr>
         `).join("");
-
-        if (q) {
-          list = list.filter(r =>
-            r.series.toLowerCase().includes(q) ||
-            (r.nextTitle && r.nextTitle.toLowerCase().includes(q)) ||
-            r.nextYear.toLowerCase().includes(q)
-          );
-        }
-
-        const spot = document.getElementById("spotCard");
-        const top = list.find(r => r.nextTitle !== null) || null;
-        if (top) {
-          spot.classList.add("visible");
-          document.getElementById("spotSeries").textContent = top.series;
-          document.getElementById("spotGame").textContent = `Next: ${top.nextTitle} (${top.nextYear})`;
-          document.getElementById("spotMeta").textContent =
-            `${top.nextPlatform} · ${top.completedCount}/${top.total} completed`;
-        } else {
-          spot.classList.remove("visible");
-        }
-
-        const tbody = document.getElementById("seriesBody");
-        if (list.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="5" class="empty-msg">No series matches found (check COLS.series and COLS.dateDone indices).</td></tr>`;
-          return;
-        }
-
-        tbody.innerHTML = list.map(r => `
-          <tr>
-            <td class="col-series">${esc(r.series)}</td>
-            <td class="col-game ${r.nextTitle ? "" : "done"}">${esc(r.nextTitle || "All games in series dated")}</td>
-            <td>${esc(r.nextYear)}</td>
-            <td>${esc(r.nextPlatform)}</td>
-            <td>${r.completedCount}/${r.total}</td>
-          </tr>
-        `).join("");
       }
 
       function reload() {
-        rowsSummary = buildSeriesNext();
+        const { totalGames, summary } = buildSeriesNext();
+        rowsSummary = summary;
         populateDropdown();
         document.getElementById("configNote").textContent =
-          `Source: ${GAMES_KEY} · Indices: title=${COLS.title}, year=${COLS.year}, platform=${COLS.platform}, series=${COLS.series}, dateDone=${COLS.dateDone}`;
+          `Loaded ${totalGames} games · ${rowsSummary.length} series with 2+ games (series col ${COLS.series}, date col ${COLS.dateDone})`;
         render();
       }
 
