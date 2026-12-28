@@ -1514,3 +1514,83 @@ function renderEpisodeDrawer() {
         listEl.appendChild(row);
     });
 }
+// ============================================================================
+// 9. LEFT ADD-GAME DRAWER, PLAYING SHELF & FULL BACKUP
+// ============================================================================
+function openAddGameDrawer() {
+    const backdrop = document.getElementById('addGameBackdrop');
+    const panel = document.getElementById('addGameDrawerPanel');
+    if (backdrop) backdrop.classList.add('is-open');
+    if (panel) panel.classList.add('is-open');
+}
+
+function closeAddGameDrawer() {
+    const backdrop = document.getElementById('addGameBackdrop');
+    const panel = document.getElementById('addGameDrawerPanel');
+    if (backdrop) backdrop.classList.remove('is-open');
+    if (panel) panel.classList.remove('is-open');
+}
+
+// Auto-open the Add Game drawer when editing a row
+const _originalPrepareEdit = prepareEdit;
+prepareEdit = function (index) {
+    _originalPrepareEdit(index);
+    openAddGameDrawer();
+};
+
+// Close drawers on Escape key
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        closeAddGameDrawer();
+        closeEpisodeDrawer();
+    }
+});
+
+// Populate Currently Playing Shelf
+function renderPlayingShelf() {
+    const shelf = document.getElementById('wogPlayingShelf');
+    const grid = document.getElementById('wogPlayingGrid');
+    if (!shelf || !grid) return;
+
+    const playing = (games || []).filter(g => g[11] && g[11].toString().trim().toLowerCase() === 'playing');
+    if (playing.length === 0) {
+        shelf.style.display = 'none';
+        return;
+    }
+
+    grid.innerHTML = playing.map(g => {
+        const realIdx = games.indexOf(g);
+        const uid = getGameUniqueId(g, realIdx);
+        const entry = getEpisodeEntry(uid);
+        const nextLvl = Array.isArray(entry.levels)
+            ? entry.levels.find(l => l && l.status !== 'completed')
+            : null;
+        const nextLabel = nextLvl ? (nextLvl.title || `Level ${nextLvl.num || ''}`) : '';
+        return `
+            <div class="playing-card">
+                <div class="playing-card-title">${g[1] || 'Untitled'}</div>
+                <div class="playing-card-plat">${g[7] || '—'}</div>
+                ${nextLabel ? `<div class="playing-card-next">Next: ${nextLabel}</div>` : ''}
+            </div>
+        `;
+    }).join('');
+
+    shelf.style.display = 'block';
+}
+
+// Hook up Full Backup button (bundles games + episodes + UID map)
+document.addEventListener('DOMContentLoaded', () => {
+    renderPlayingShelf();
+
+    const exportBtn = document.getElementById('wogExportAllBtn');
+    const msg = document.getElementById('wogBackupMsg');
+    if (exportBtn) {
+        exportBtn.addEventListener('click', () => {
+            exportData();
+            if (msg) {
+                msg.textContent = 'Saved.';
+                msg.style.color = '#3fb950';
+            }
+        });
+    }
+});

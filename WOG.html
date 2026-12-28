@@ -5,67 +5,126 @@
     <title>World of Games - Database</title>
     <link rel="stylesheet" href="style.css">
     <link rel="icon" type="image/png" href="Images/favicon.png">
-    <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Roboto:wght@400;500&display=swap" rel="stylesheet">    
+    <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
 </head>
 <body>
 
-    <div class="dashboard-container">
-        <aside class="sidebar-entry">
-            <header class="sidebar-header">
-                <img src="Images/favicon.png" alt="Logo" class="sidebar-logo">
+    <!-- Full-Width Main Content -->
+    <div class="dashboard-container dashboard-full">
+        <main class="main-content main-content-full">
+            <header class="header-actions">
+                <nav class="top-nav">
+                    <button type="button" class="btn-secondary btn-add-trigger" onclick="openAddGameDrawer()">+ Add Game</button>
+                    <a href="index.html" class="btn-secondary">🏠 Home</a>
+                    <a href="playing-list.html" target="_blank" class="btn-secondary">View Playing</a>
+                    <a href="completed.html" target="_blank" class="btn-secondary">View Completed</a>
+                    <a href="platforms.html" target="_blank" class="btn-secondary">🎮 Platforms</a>
+                    <a href="episodes.html" target="_blank" class="btn-secondary">📺 Episodes List</a>
+                    <a href="next-series.html" target="_blank" class="btn-secondary">Next-Series</a>
+                    <a href="stats.html" target="_blank" class="btn-secondary">📊 Stats</a>
+                    <a href="audit.html" target="_blank" class="btn-secondary">🩺 Audit</a>
+                </nav>
+
+                <div class="search-bar">
+                    <button class="btn-secondary" onclick="exportData()">Backup</button>
+                    <button class="btn-secondary" onclick="resetSearch()">Clear Filters</button>
+                    <button class="btn-secondary" onclick="clearForm()">Clear Fields</button>
+                    <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Search Database...">
+                </div>
             </header>
 
-            <div id="lastEntryNotice" class="last-entry-alert" style="display:none;">
-                <strong style="color: #60a5fa;"></strong> 
-                <span id="lastGameName"></span>
-            </div>
+            <!-- Compact Stats & Archive Strip -->
+            <section class="hub-summary-strip">
+                <div class="hub-stat-pill">TOTAL: <strong id="gameCounter">0</strong></div>
+                <div class="hub-stat-pill">COMPLETED: <strong id="completedCounter" style="color:#3fb950;">0</strong></div>
+                <div class="hub-stat-pill">BACKLOG: <strong id="backlogCounter" style="color:#f85149;">0</strong></div>
+                <div class="hub-stat-pill">PLAYING: <strong id="playingCount" class="count-badge">0</strong></div>
 
-            <div class="form-container">
-                <input type="hidden" id="editIndex">
-                <h2 id="formTitle">System Entry</h2>
-
-                <div id="statsBox" class="stats-mini-box">
-                    <div style="display: flex; justify-content: space-between; font-size: 13px;"></div>
-                    <div class="stat-row"><span>TOTAL:</span> <span id="gameCounter">0</span></div>
-                    <div class="stat-row"><span>COMPLETED:</span> <span id="completedCounter">0</span></div>
-                    <div class="stat-row"><span>BACKLOG:</span> <span id="backlogCounter">0</span></div>
-                    <div class="stat-row"><span>PLAYING:</span> <span id="playingCount" class="count-badge">0</span></div>
-                </div>
-
-                <div id="randomPickDisplay" style="margin-top: 10px; display: none; padding: 8px; background: rgba(245, 158, 11, 0.1); border: 1px dashed #f59e0b; border-radius: 4px;">
-                    <div style="font-size: 10px; color: #f59e0b; font-family: 'Audiowide';">CURRENT MISSION:</div>
-                    <div id="pickedGameName" style="font-size: 13px; color: #ffffff; font-weight: bold; margin-top: 2px;"></div>
-                    <button type="button" id="startPickedGameBtn" onclick="markPickedAsPlaying()" style="margin-top: 8px; width: 100%; background: #2ea44f; color: #ffffff; border: none; border-radius: 4px; padding: 6px 8px; font-family: 'Audiowide', cursive; font-size: 11px; cursor: pointer;">
-                       ▶ START PLAYING
-                    </button>
-                </div>
-
-                <div class="progress-section">
+                <div class="hub-progress-wrap">
                     <div class="progress-container">
                         <div id="overallProgressBar" class="progress-bar" style="width: 0%"></div>
                         <span id="progressPercent" class="progress-text">0%</span>
                     </div>
                 </div>
 
-                <div style="margin-top: 12px; text-align: center;">
-                    <a href="stats.html" style="color: #58a6ff; text-decoration: none; font-size: 11px; font-family: 'Audiowide'; letter-spacing: 1px;">
-                        📊 VIEW LAUNCHER STATS
-                    </a>        
+                <div class="hub-backup-actions">
+                    <input type="file" id="csvFileInput" accept=".csv" style="display: none;" onchange="handleCSVUpload(event)">
+                    <button type="button" class="btn-action" onclick="document.getElementById('csvFileInput').click()" style="background: #238636; color: white;">📥 CSV</button>
+                    <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(event)">
+                    <button type="button" class="btn-action" onclick="document.getElementById('importFile').click()" style="background: #238636; color: white;">📁 Restore</button>
+                    <button type="button" class="btn-action" id="wogExportAllBtn" style="background: #1f6feb; color: white;">💾 Full Backup</button>
+                    <span id="wogBackupMsg" class="hub-backup-msg"></span>
                 </div>
-                <div class="csv-import-container" style="display: inline-flex; gap: 10px; align-items: center;">
-                <input type="file" id="csvFileInput" accept=".csv" style="display: none;" onchange="handleCSVUpload(event)">
-                <button class="btn-action" onclick="document.getElementById('csvFileInput').click()" style="background: #238636; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
-                📥 Import CSV
-                </button>
+            </section>
+
+            <!-- Currently Playing Mini-Shelf -->
+            <section id="wogPlayingShelf" class="playing-shelf" style="display:none;">
+                <div class="playing-shelf-head">
+                    <span class="playing-shelf-title">CURRENTLY PLAYING</span>
+                    <a href="next-episode.html" target="_blank" class="playing-shelf-link">Open Next Episode Tracker →</a>
                 </div>
-                <!-- Hidden file input triggered by the visible button -->
-                <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importData(event)">
-                <button class="btn-action" onclick="document.getElementById('importFile').click()" style="background: #238636; color: white; padding: 6px 12px; border-radius: 6px; cursor: pointer;">
-                📁 Import Backup</button>
-                
-                
+                <div id="wogPlayingGrid" class="playing-shelf-grid"></div>
+            </section>
+
+            <div class="table-container">
+                <table id="gameTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Game Name</th>
+                            <th>Year</th>
+                            <th>Pub</th>
+                            <th>GENRE</th>
+                            <th>Series</th>
+                            <th>Launch</th>
+                            <th>Plat</th>
+                            <th>Done</th>
+                            <th>Ach</th>
+                            <th>Stat</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            <div id="pagination" class="pagination"></div>
+
+            <footer class="site-footer">
+                &copy; <span id="copyrightYear">2026</span> OFI Productions. All Rights Reserved.
+            </footer>
+        </main>
+    </div>
+
+    <!-- Slide-Out LEFT Drawer: Add / Edit Game & Random Picker -->
+    <div id="addGameBackdrop" class="add-drawer-backdrop" onclick="closeAddGameDrawer()"></div>
+    <aside id="addGameDrawerPanel" class="add-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+        <div class="add-drawer-header">
+            <div style="display:flex;align-items:center;gap:10px;">
+                <img src="Images/favicon.png" alt="Logo" class="sidebar-logo" style="margin:0;max-height:36px;">
+                <h2 id="formTitle" style="margin:0;">System Entry</h2>
+            </div>
+            <button type="button" class="ep-close-btn" onclick="closeAddGameDrawer()" aria-label="Close drawer">✕</button>
+        </div>
+
+        <div class="add-drawer-body">
+            <div id="lastEntryNotice" class="last-entry-alert" style="display:none;">
+                <strong style="color: #60a5fa;"></strong>
+                <span id="lastGameName"></span>
+            </div>
+
+            <div class="form-container">
+                <input type="hidden" id="editIndex">
+
+                <div id="randomPickDisplay" style="margin-bottom: 12px; display: none; padding: 8px; background: rgba(245, 158, 11, 0.1); border: 1px dashed #f59e0b; border-radius: 4px;">
+                    <div style="font-size: 10px; color: #f59e0b; font-family: 'Audiowide';">CURRENT MISSION:</div>
+                    <div id="pickedGameName" style="font-size: 13px; color: #ffffff; font-weight: bold; margin-top: 2px;"></div>
+                    <button type="button" id="startPickedGameBtn" onclick="markPickedAsPlaying()" style="margin-top: 8px; width: 100%; background: #2ea44f; color: #ffffff; border: none; border-radius: 4px; padding: 6px 8px; font-family: 'Audiowide', cursive; font-size: 11px; cursor: pointer;">
+                        ▶ START PLAYING
+                    </button>
+                </div>
+
                 <!-- Form Fields -->
-                <div class="form-group" style="margin-top: 15px;">
+                <div class="form-group">
                     <label>Game Name</label>
                     <input type="text" id="inName" onblur="this.value = toTitleCase(this.value)">
                 </div>
@@ -114,7 +173,7 @@
                                     <option value="GOG Galaxy">GOG Galaxy</option>
                                     <option value="Legacy Games">Legacy Games</option>
                                     <option value="Microsoft Store">Microsoft Store</option>
-                                    <option value="PSN">PSN</option>					
+                                    <option value="PSN">PSN</option>
                                     <option value="Rockstar Games">Rockstar Games</option>
                                     <option value="Steam Games">Steam Games</option>
                                     <option value="Ubisoft Connect">Ubisoft Connect</option>
@@ -151,13 +210,13 @@
                         </div>
 
                         <div class="form-group"><label>Date Finished</label><input type="text" id="inDate" class="inDate"></div>
-                       
+
                         <div style="display: flex; gap: 10px;">
                             <div class="form-group" style="flex: 1;"><label>Achieve.</label><input type="number" id="inAch" class="inAch"></div>
                             <div class="form-group" style="flex: 1;"><label>Earned</label><input type="number" id="inEarned" class="inEarned"></div>
                         </div>
                     </div>
-                </div> <!-- Properly closes platformEntriesContainer -->
+                </div>
 
                 <button type="button" class="btn-secondary" onclick="addPlatformRow()" style="margin-bottom: 15px; width: 100%;">+ Add Another Platform/Launcher</button>
 
@@ -173,147 +232,97 @@
                 <button id="addBtn" class="btn-add" onclick="addGame()">Save to Local Memory</button>
                 <button id="updateBtn" class="btn-update" onclick="updateGame()" style="display:none;">Update Entry</button>
                 <button id="randomBtn" class="btn-random" onclick="pickRandomBacklog()">🎲 PICK RANDOM BACKLOG</button>
+
                 <div class="form-group" style="margin-top: 12px;">
-    <label>Random Genre</label>
-    <select id="randomGenreSelect">
-        <option value="">-- Any Genre --</option>
-        <option value="Adventure">Adventure</option>
-        <option value="Educational">Educational</option>
-        <option value="Driving">Driving</option>
-        <option value="Fighting">Fighting</option>
-        <option value="Platformer">Platformer</option>
-        <option value="Puzzle">Puzzle</option>
-        <option value="Other">Other</option>
-        <option value="Racing">Racing</option>
-        <option value="Role Playing">Role Playing</option>
-        <option value="Shooter">Shooter</option>
-        <option value="Simulation">Simulation</option>
-        <option value="Sports">Sports</option>
-        <option value="Strategy">Strategy</option>
-        <option value="Survival">Survival</option>
-    </select>
-</div>
-<label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 8px; font-size: 11px; color: #c9d1d9;">
-    <input type="checkbox" id="genreBacklogOnly" style="width: auto; height: auto;" checked>
-    <span>Backlog Only (Unplayed)</span>
-</label>
-<button type="button" id="randomGenreBtn" class="btn-random" onclick="pickRandomByGenre()">
-    🎲 PICK RANDOM BY GENRE
-</button>
+                    <label>Random Genre</label>
+                    <select id="randomGenreSelect">
+                        <option value="">-- Any Genre --</option>
+                        <option value="Adventure">Adventure</option>
+                        <option value="Educational">Educational</option>
+                        <option value="Driving">Driving</option>
+                        <option value="Fighting">Fighting</option>
+                        <option value="Platformer">Platformer</option>
+                        <option value="Puzzle">Puzzle</option>
+                        <option value="Other">Other</option>
+                        <option value="Racing">Racing</option>
+                        <option value="Role Playing">Role Playing</option>
+                        <option value="Shooter">Shooter</option>
+                        <option value="Simulation">Simulation</option>
+                        <option value="Sports">Sports</option>
+                        <option value="Strategy">Strategy</option>
+                        <option value="Survival">Survival</option>
+                    </select>
+                </div>
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 8px; font-size: 11px; color: #c9d1d9;">
+                    <input type="checkbox" id="genreBacklogOnly" style="width: auto; height: auto;" checked>
+                    <span>Backlog Only (Unplayed)</span>
+                </label>
+                <button type="button" id="randomGenreBtn" class="btn-random" onclick="pickRandomByGenre()">
+                    🎲 PICK RANDOM BY GENRE
+                </button>
 
                 <div class="era-section" style="margin-top: 15px;">
                     <div style="font-family: 'Audiowide'; color: #8b949e; font-size: 11px; margin-bottom: 10px; letter-spacing: 1px;">BROWSE BY ERA</div>
                     <div class="era-grid">
-                        <button onclick="filterByDecade(1970, 1979)">70s</button>
-                        <button onclick="filterByDecade(1980, 1989)">80s</button>
-                        <button onclick="filterByDecade(1990, 1999)">90s</button>
-                        <button onclick="filterByDecade(2000, 2009)">00s</button>
-                        <button onclick="filterByDecade(2010, 2019)">10s</button>
-                        <button onclick="filterByDecade(2020, 2029)">Modern</button>
-                        <button onclick="resetSearch()">All</button>
+                        <button onclick="filterByDecade(1970, 1979); closeAddGameDrawer();">70s</button>
+                        <button onclick="filterByDecade(1980, 1989); closeAddGameDrawer();">80s</button>
+                        <button onclick="filterByDecade(1990, 1999); closeAddGameDrawer();">90s</button>
+                        <button onclick="filterByDecade(2000, 2009); closeAddGameDrawer();">00s</button>
+                        <button onclick="filterByDecade(2010, 2019); closeAddGameDrawer();">10s</button>
+                        <button onclick="filterByDecade(2020, 2029); closeAddGameDrawer();">Modern</button>
+                        <button onclick="resetSearch(); closeAddGameDrawer();">All</button>
                     </div>
                 </div>
-            </div> <!-- Properly closes form-container -->
-        </aside> <!-- Properly closes sidebar-entry -->
-
-        <main class="main-content">
-            <header class="header-actions">
-                <nav class="top-nav">
-    <a href="index.html" class="btn-secondary">🏠 Home</a>
-    <a href="playing-list.html" target="_blank" class="btn-secondary">View Playing</a>
-    <a href="completed.html" target="_blank" class="btn-secondary">View Completed</a>
-    <a href="platforms.html" target="_blank" class="btn-secondary">🎮 Platforms</a>
-    <!--<a href="backlog.html" target="_blank" class="btn-secondary">View Backlog</a>-->
-    <a href="episodes.html" target="_blank" class="btn-secondary">📺 Episodes List</a>
-    <a href="next-series.html" target="_blank" class="btn-secondary">Next-Series</a>
-    
-    
-</nav> 
-                  
-                  <div class="search-bar">
-                    <button class="btn-secondary" onclick="exportData()">Backup</button>
-                    <button class="btn-secondary" onclick="resetSearch()">Clear Filters</button>
-                    <button class="btn-secondary" onclick="clearForm()">Clear Fields</button>            
-                
-                    <input type="text" id="searchInput" onkeyup="handleSearch()" placeholder="Search Database...">
-                </div>
-            </header>
-
-            <div class="table-container">
-                <table id="gameTable">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Game Name</th>
-                            <th>Year</th>
-                            <th>Pub</th>
-                            <th>GENRE</th>
-                            <th>Series</th>
-                            <th>Launch</th>
-                            <th>Plat</th>
-                            <th>Done</th>
-                            <th>Ach</th>
-                            <th>Stat</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tableBody"></tbody>
-                </table>
             </div>
-            <div id="pagination" class="pagination"></div>
-            
-            <footer class="site-footer">
-                &copy; <span id="copyrightYear">2026</span> OFI Productions. All Rights Reserved.
-            </footer>
-        </main>
-        
-    </div>
-    <!-- Slide-Over Episode / Level Tracker Drawer -->
-<div id="epDrawerBackdrop" class="ep-drawer-backdrop" onclick="closeEpisodeDrawer()"></div>
-
-<aside id="epDrawerPanel" class="ep-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="epDrawerTitle">
-    <div class="ep-drawer-header">
-        <div>
-            <div class="ep-drawer-kicker">EPISODE &amp; LEVEL TRACKER</div>
-            <h2 id="epDrawerTitle" class="ep-drawer-title">Game Title</h2>
-            <div id="epDrawerSummary" class="ep-drawer-sub">0 / 0 Completed (0%)</div>
         </div>
-        <button type="button" class="ep-close-btn" onclick="closeEpisodeDrawer()" aria-label="Close drawer">✕</button>
-    </div>
+    </aside>
 
-    <div class="ep-drawer-dates">
-        <div class="ep-date-field">
-            <label for="epDateStarted">Started</label>
-            <input type="text" id="epDateStarted" placeholder="e.g. 26 November 2026" onchange="updateEpisodeMetaDates()">
+    <!-- Slide-Over RIGHT Drawer: Episode / Level Tracker -->
+    <div id="epDrawerBackdrop" class="ep-drawer-backdrop" onclick="closeEpisodeDrawer()"></div>
+    <aside id="epDrawerPanel" class="ep-drawer-panel" role="dialog" aria-modal="true" aria-labelledby="epDrawerTitle">
+        <div class="ep-drawer-header">
+            <div>
+                <div class="ep-drawer-kicker">EPISODE &amp; LEVEL TRACKER</div>
+                <h2 id="epDrawerTitle" class="ep-drawer-title">Game Title</h2>
+                <div id="epDrawerSummary" class="ep-drawer-sub">0 / 0 Completed (0%)</div>
+            </div>
+            <button type="button" class="ep-close-btn" onclick="closeEpisodeDrawer()" aria-label="Close drawer">✕</button>
         </div>
-        <div class="ep-date-field">
-            <label for="epDateFinished">Finished</label>
-            <input type="text" id="epDateFinished" placeholder="In progress" onchange="updateEpisodeMetaDates()">
-        </div>
-    </div>
 
-    <div class="ep-drawer-filters">
-        <button type="button" class="ep-filter-pill active" data-epfilter="all" onclick="setEpisodeFilter('all')">All</button>
-        <button type="button" class="ep-filter-pill" data-epfilter="completed" onclick="setEpisodeFilter('completed')">Done</button>
-        <button type="button" class="ep-filter-pill" data-epfilter="pending" onclick="setEpisodeFilter('pending')">Pending</button>
-    </div>
-
-    <div class="ep-drawer-body">
-        <div class="ep-progress-track">
-            <div id="epProgressFill" class="ep-progress-fill" style="width: 0%;"></div>
+        <div class="ep-drawer-dates">
+            <div class="ep-date-field">
+                <label for="epDateStarted">Started</label>
+                <input type="text" id="epDateStarted" placeholder="e.g. 26 November 2026" onchange="updateEpisodeMetaDates()">
+            </div>
+            <div class="ep-date-field">
+                <label for="epDateFinished">Finished</label>
+                <input type="text" id="epDateFinished" placeholder="In progress" onchange="updateEpisodeMetaDates()">
+            </div>
         </div>
-        <div id="epDrawerList" class="ep-list"></div>
-        <div id="epDrawerEmpty" class="ep-empty" style="display: none;">
-            No episodes or levels added for this game yet.
-        </div>
-    </div>
 
-    <form id="epAddForm" class="ep-drawer-footer" onsubmit="addEpisodeItem(event)">
-        <input type="number" id="epNewNum" class="ep-num-input" placeholder="#" aria-label="Episode number">
-        <input type="text" id="epNewTitle" class="ep-title-input" placeholder="Add episode or level (e.g. Episode 1 | Opening)" required>
-        <button type="submit" class="btn-action btn-status">+ ADD</button>
-    </form>
-</aside>
+        <div class="ep-drawer-filters">
+            <button type="button" class="ep-filter-pill active" data-epfilter="all" onclick="setEpisodeFilter('all')">All</button>
+            <button type="button" class="ep-filter-pill" data-epfilter="completed" onclick="setEpisodeFilter('completed')">Done</button>
+            <button type="button" class="ep-filter-pill" data-epfilter="pending" onclick="setEpisodeFilter('pending')">Pending</button>
+        </div>
+
+        <div class="ep-drawer-body">
+            <div class="ep-progress-track">
+                <div id="epProgressFill" class="ep-progress-fill" style="width: 0%;"></div>
+            </div>
+            <div id="epDrawerList" class="ep-list"></div>
+            <div id="epDrawerEmpty" class="ep-empty" style="display: none;">
+                No episodes or levels added for this game yet.
+            </div>
+        </div>
+
+        <form id="epAddForm" class="ep-drawer-footer" onsubmit="addEpisodeItem(event)">
+            <input type="number" id="epNewNum" class="ep-num-input" placeholder="#" aria-label="Episode number">
+            <input type="text" id="epNewTitle" class="ep-title-input" placeholder="Add episode or level (e.g. Episode 1 | Opening)" required>
+            <button type="submit" class="btn-action btn-status">+ ADD</button>
+        </form>
+    </aside>
+
     <script src="script.js"></script>
 </body>
 </html>
