@@ -312,7 +312,7 @@
 
       function hasDateDone(row) {
         const d = str(row[COLS.dateDone]);
-        if (d && d !== "—" && d !== "-") return true;
+        if (d && d !== "—" && d !== "-" && d !== "0") return true;
         return str(row[COLS.status]).toLowerCase() === "completed";
       }
 
