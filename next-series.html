@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World of Games — Next Game in Series</title>
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0d1117;
+      --panel-bg: #161b22;
+      --border-col: #30363d;
+      --text-main: #e6edf3;
+      --text-muted: #8b949e;
+      --accent-blue: #58a6ff;
+      --accent-green: #3fb950;
+      --accent-amber: #d29922;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: 'Roboto', sans-serif;
+      margin: 0;
+      padding: 24px 20px 60px;
+    }
+
+    .series-next-wrapper {
+      width: 100%;
+      max-width: 1150px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 1px solid var(--border-col);
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-family: 'Audiowide', cursive;
+      font-size: 1.7rem;
+      color: var(--accent-blue);
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .controls a,
+    .controls button {
+      background: #21262d;
+      color: var(--text-main);
+      border: 1px solid var(--border-col);
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-family: 'Audiowide', cursive;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .controls a:hover,
+    .controls button:hover {
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--border-col);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-muted);
+      font-family: 'Audiowide', cursive;
+    }
+
+    .field select,
+    .field input {
+      height: 38px;
+      padding: 0 12px;
+      background: #0d1117;
+      color: var(--text-main);
+      border: 1px solid var(--border-col);
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+
+    .spot-card {
+      background: linear-gradient(135deg, #161b22 0%, #1b2432 100%);
+      border: 1px solid var(--accent-blue);
+      border-radius: 10px;
+      padding: 20px 22px;
+      margin-bottom: 22px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .spot-card.visible { display: flex; }
+
+    .spot-tag {
+      font-size: 0.72rem;
+      font-family: 'Audiowide', cursive;
+      color: var(--accent-amber);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .spot-series {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .spot-game {
+      font-size: 1.1rem;
+      color: var(--accent-green);
+      font-weight: 700;
+      margin-top: 4px;
+    }
+
+    .spot-meta {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .table-wrap {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-col);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    #nextSeriesTable {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+    }
+
+    #nextSeriesTable th,
+    #nextSeriesTable td {
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border-col);
+      text-align: left;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+
+    #nextSeriesTable th {
+      background: #1c2128;
+      font-family: 'Audiowide', cursive;
+      font-size: 0.78rem;
+      color: #ffffff;
+    }
+
+    #nextSeriesTable th:nth-child(1),
+    #nextSeriesTable td:nth-child(1) { width: 42%; }
+
+    #nextSeriesTable th:nth-child(2),
+    #nextSeriesTable td:nth-child(2) { width: 58%; }
+
+    .col-series { color: #ffffff; font-weight: 700; }
+    .col-game { color: #3fb950; font-weight: 700; }
+    .col-game.done { color: #8b949e; font-weight: 400; }
+
+    .empty-msg {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-muted);
+    }
+
+    .note {
+      margin-top: 12px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="series-next-wrapper">
+    <header class="topbar">
+      <div>
+        <h1>NEXT GAME IN SERIES</h1>
+        <p class="subtitle">Finds the earliest undated game in each series by release year</p>
+      </div>
+      <div class="controls">
+        <a href="WOG.html">← Main Hub</a>
+        <a href="series.html">Series</a>
+        <a href="next-episode.html">Next Episode</a>
+        <button type="button" id="refreshBtn">Refresh</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="field">
+        <label for="seriesSelect">Jump to Series</label>
+        <select id="seriesSelect">
+          <option value="">-- All Series --</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="showMode">Show</label>
+        <select id="showMode">
+          <option value="unfinished">Has Next Game (Undated)</option>
+          <option value="all">All Series</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="searchInput">Search</label>
+        <input type="text" id="searchInput" placeholder="Series, game title, or year..." />
+      </div>
+    </div>
+
+    <section id="spotCard" class="spot-card">
+      <div>
+        <div class="spot-tag">Up Next in Series</div>
+        <div class="spot-series" id="spotSeries">—</div>
+        <div class="spot-game" id="spotGame">—</div>
+        <div class="spot-meta" id="spotMeta">—</div>
+      </div>
+    </section>
+
+    <div class="table-wrap">
+      <table id="nextSeriesTable">
+        <thead>
+          <tr>
+            <th>Series</th>
+            <th>Next Game</th>            
+          </tr>
+        </thead>
+        <tbody id="seriesBody">
+          <tr><td colspan="5" class="empty-msg">Loading series data...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="note" id="configNote"></div>
+  </div>
+
+  <script>
+    (function () {
+      const GAMES_KEY = "worldOfGamesData";
+
+      // Adjust these indices if your worldOfGamesData row layout differs
+      const COLS = {
+        title: 1,
+        year: 2,
+        platform: 7,
+        series: 5,
+        dateDone: 8,
+        status: 11
+      };
+
+      let rowsSummary = [];
+
+      function str(v) {
+        return String(v == null ? "" : v).trim();
+      }
+
+      function esc(v) {
+        return str(v)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function parseYear(v) {
+        const m = str(v).match(/\b(19\d{2}|20\d{2})\b/);
+        return m ? parseInt(m[1], 10) : 9999;
+      }
+
+      function hasDateDone(row) {
+        const d = str(row[COLS.dateDone]);
+        if (d && d !== "—" && d !== "-") return true;
+        return str(row[COLS.status]).toLowerCase() === "completed";
+      }
+
+      function loadGames() {
+        try {
+          const raw = localStorage.getItem(GAMES_KEY);
+          if (!raw) return [];
+          const parsed = JSON.parse(raw);
+          const list = Array.isArray(parsed) ? parsed : (parsed && parsed.games) || [];
+          return list.filter(Array.isArray);
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function buildSeriesNext() {
+        const games = loadGames();
+        const groups = new Map();
+
+        games.forEach((row, idx) => {
+          const series = str(row[COLS.series]);
+          if (!series) return;
+          if (!groups.has(series)) groups.set(series, []);
+          groups.get(series).push({ row, idx });
+        });
+          groups.forEach((items, series) => {
+          if (items.length <= 1) return; // Skip single-game entries
+
+          items.sort((a, b) => {
+            const ya = parseYear(a.row[COLS.year]);
+            const yb = parseYear(b.row[COLS.year]);
+            return ya !== yb ? ya - yb : a.idx - b.idx;
+          });
+
+          const total = items.length;
+          const completedCount = items.filter(x => hasDateDone(x.row)).length;
+          const nextItem = items.find(x => !hasDateDone(x.row)) || null;
+
+          summary.push({
+            series,
+            total,
+            completedCount,
+            nextTitle: nextItem ? (str(nextItem.row[COLS.title]) || "Untitled") : null,
+            nextYear: nextItem ? (str(nextItem.row[COLS.year]) || "—") : "—",
+            nextPlatform: nextItem ? (str(nextItem.row[COLS.platform]) || "—") : "—"
+          });
+        }); 
+        const summary = [];
+        groups.forEach((items, series) => {
+          items.sort((a, b) => {
+            const ya = parseYear(a.row[COLS.year]);
+            const yb = parseYear(b.row[COLS.year]);
+            return ya !== yb ? ya - yb : a.idx - b.idx;
+          });
+
+          const total = items.length;
+          const completedCount = items.filter(x => hasDateDone(x.row)).length;
+          const nextItem = items.find(x => !hasDateDone(x.row)) || null;
+
+          summary.push({
+            series,
+            total,
+            completedCount,
+            nextTitle: nextItem ? (str(nextItem.row[COLS.title]) || "Untitled") : null,
+            nextYear: nextItem ? (str(nextItem.row[COLS.year]) || "—") : "—",
+            nextPlatform: nextItem ? (str(nextItem.row[COLS.platform]) || "—") : "—"
+          });
+        });
+
+        summary.sort((a, b) => a.series.localeCompare(b.series, undefined, { sensitivity: "base" }));
+        return summary;
+      }
+
+      function populateDropdown() {
+        const sel = document.getElementById("seriesSelect");
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">-- All Series (${rowsSummary.length}) --</option>`;
+        rowsSummary.forEach(item => {
+          const opt = document.createElement("option");
+          opt.value = item.series;
+          opt.textContent = item.nextTitle
+            ? `${item.series} → ${item.nextTitle} (${item.nextYear})`
+            : `${item.series} (Complete)`;
+          sel.appendChild(opt);
+        });
+        if (prev && rowsSummary.some(r => r.series === prev)) sel.value = prev;
+      }
+
+      function render() {
+        const selectedSeries = document.getElementById("seriesSelect").value;
+        const mode = document.getElementById("showMode").value;
+        const q = str(document.getElementById("searchInput").value).toLowerCase();
+
+        let list = rowsSummary.slice();
+        if (selectedSeries) {
+          list = list.filter(r => r.series === selectedSeries);
+        } else if (mode === "unfinished") {
+          list = list.filter(r => r.nextTitle !== null);
+        }
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="2" class="empty-msg">No series with more than 1 game found (check COLS.series and COLS.dateDone).</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(r => `
+          <tr>
+            <td class="col-series">${esc(r.series)}</td>
+            <td class="col-game ${r.nextTitle ? "" : "done"}">${esc(r.nextTitle || "All games dated")}</td>
+          </tr>
+        `).join("");
+
+        if (q) {
+          list = list.filter(r =>
+            r.series.toLowerCase().includes(q) ||
+            (r.nextTitle && r.nextTitle.toLowerCase().includes(q)) ||
+            r.nextYear.toLowerCase().includes(q)
+          );
+        }
+
+        const spot = document.getElementById("spotCard");
+        const top = list.find(r => r.nextTitle !== null) || null;
+        if (top) {
+          spot.classList.add("visible");
+          document.getElementById("spotSeries").textContent = top.series;
+          document.getElementById("spotGame").textContent = `Next: ${top.nextTitle} (${top.nextYear})`;
+          document.getElementById("spotMeta").textContent =
+            `${top.nextPlatform} · ${top.completedCount}/${top.total} completed`;
+        } else {
+          spot.classList.remove("visible");
+        }
+
+        const tbody = document.getElementById("seriesBody");
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="empty-msg">No series matches found (check COLS.series and COLS.dateDone indices).</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(r => `
+          <tr>
+            <td class="col-series">${esc(r.series)}</td>
+            <td class="col-game ${r.nextTitle ? "" : "done"}">${esc(r.nextTitle || "All games in series dated")}</td>
+            <td>${esc(r.nextYear)}</td>
+            <td>${esc(r.nextPlatform)}</td>
+            <td>${r.completedCount}/${r.total}</td>
+          </tr>
+        `).join("");
+      }
+
+      function reload() {
+        rowsSummary = buildSeriesNext();
+        populateDropdown();
+        document.getElementById("configNote").textContent =
+          `Source: ${GAMES_KEY} · Indices: title=${COLS.title}, year=${COLS.year}, platform=${COLS.platform}, series=${COLS.series}, dateDone=${COLS.dateDone}`;
+        render();
+      }
+
+      document.getElementById("seriesSelect").addEventListener("change", render);
+      document.getElementById("showMode").addEventListener("change", render);
+      document.getElementById("searchInput").addEventListener("input", render);
+      document.getElementById("refreshBtn").addEventListener("click", reload);
+
+      reload();
+    })();
+  </script>
+</body>
+</html>
