@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>World of Games — Data Audit</title>
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #0d1117; --panel-bg: #161b22; --border-col: #30363d;
+      --text-main: #e6edf3; --text-muted: #8b949e;
+      --accent-blue: #58a6ff; --accent-green: #3fb950; --accent-amber: #d29922; --accent-red: #f85149;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { background: var(--bg-dark); color: var(--text-main); font-family: 'Roboto', sans-serif; margin: 0; padding: 24px 20px 60px; }
+    .wrap { max-width: 1150px; margin: 0 auto; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid var(--border-col); padding-bottom: 16px; margin-bottom: 20px; }
+    h1 { margin: 0; font-family: 'Audiowide', cursive; font-size: 1.7rem; color: var(--accent-blue); }
+    .sub { margin: 6px 0 0; font-size: 0.9rem; color: var(--text-muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+    .controls a, .controls button {
+      background: #21262d; color: var(--text-main); border: 1px solid var(--border-col);
+      border-radius: 6px; padding: 8px 14px; font-size: 0.85rem; font-family: 'Audiowide', cursive;
+      text-decoration: none; cursor: pointer;
+    }
+    .panel { background: var(--panel-bg); border: 1px solid var(--border-col); border-radius: 8px; padding: 16px 18px; margin-bottom: 16px; }
+    .panel h2 { margin: 0 0 10px; font-family: 'Audiowide', cursive; font-size: 0.95rem; display: flex; justify-content: space-between; align-items: center; }
+    .badge { background: #21262d; border: 1px solid var(--border-col); border-radius: 999px; padding: 2px 10px; font-size: 0.78rem; color: var(--accent-amber); }
+    .badge.ok { color: var(--accent-green); }
+    ul { margin: 0; padding-left: 18px; max-height: 240px; overflow-y: auto; }
+    li { margin-bottom: 6px; font-size: 0.88rem; color: var(--text-main); }
+    li span.muted { color: var(--text-muted); font-size: 0.8rem; }
+    .ok-msg { color: var(--accent-green); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div>
+        <h1>DATA AUDIT</h1>
+        <p class="sub">Finds duplicate episode links, status/date mismatches, and orphaned UIDs</p>
+      </div>
+      <div class="controls">
+        <a href="WOG.html">← Main Hub</a>
+        <a href="stats.html">Stats</a>
+        <a href="next-episode.html">Next Episode</a>
+        <a href="next-series.html">Next Series</a>
+        <button type="button" id="refreshBtn">Re-scan</button>
+      </div>
+    </header>
+
+    <section class="panel">
+      <h2>Duplicate Episode UIDs <span class="badge" id="bDupes">0</span></h2>
+      <div id="listDupes"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Status "Completed" Without Date Done <span class="badge" id="bNoDate">0</span></h2>
+      <div id="listNoDate"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Date Done Present, Status Not "Completed" <span class="badge" id="bNoStatus">0</span></h2>
+      <div id="listNoStatus"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Orphaned Episode Tracker Entries <span class="badge" id="bOrphans">0</span></h2>
+      <div id="listOrphans"></div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const str = v => String(v == null ? "" : v).trim();
+      const esc = v => str(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+
+      function renderSection(badgeId, listId, items) {
+        const badge = document.getElementById(badgeId);
+        const box = document.getElementById(listId);
+        badge.textContent = items.length;
+        badge.className = items.length === 0 ? "badge ok" : "badge";
+        if (!items.length) {
+          box.innerHTML = `<div class="ok-msg">All clean — no issues found.</div>`;
+          return;
+        }
+        box.innerHTML = `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+      }
+
+      function scan() {
+        const gamesRaw = JSON.parse(localStorage.getItem("worldOfGamesData") || "[]");
+        const games = (Array.isArray(gamesRaw) ? gamesRaw : gamesRaw.games || []).filter(Array.isArray);
+        const epStore = JSON.parse(localStorage.getItem("wog_episode_tracker_v1") || "{}");
+        const uidMap = JSON.parse(localStorage.getItem("wog_game_uid_map_v1") || "{}");
+
+        // 1. Status vs Date mismatches
+        const noDate = [];
+        const noStatus = [];
+        games.forEach(r => {
+          const title = str(r[1]) || "Untitled";
+          const plat = str(r[7]) || "—";
+          const d = str(r[8]);
+          const hasDate = d && d !== "—" && d !== "-" && d !== "0";
+          const isComp = str(r[11]).toLowerCase() === "completed";
+
+          if (isComp && !hasDate) {
+            noDate.push(`<strong>${esc(title)}</strong> <span class="muted">(${esc(plat)})</span>`);
+          } else if (hasDate && !isComp) {
+            noStatus.push(`<strong>${esc(title)}</strong> <span class="muted">(${esc(plat)} · Date: ${esc(d)} · Status: ${esc(r[11] || "blank")})</span>`);
+          }
+        });
+
+        // 2. Duplicate UIDs resolving to the same title
+        const uidToTitle = new Map();
+        const mappedUids = new Set();
+        Object.entries(uidMap).forEach(([compKey, uid]) => {
+          const u = str(uid).toLowerCase();
+          mappedUids.add(u);
+          const parts = compKey.split("::").map(str);
+          const yearIdx = parts.findIndex(p => /^(19\d{2}|20\d{2})$/.test(p));
+          const title = parts.find((p, i) => i !== yearIdx && p && !/^\d+$/.test(p)) || compKey;
+          uidToTitle.set(u, title);
+        });
+
+        const titleGroups = new Map();
+        Object.keys(epStore).forEach(uid => {
+          const u = str(uid).toLowerCase();
+          const title = uidToTitle.get(u);
+          if (!title) return;
+          const k = title.toLowerCase();
+          if (!titleGroups.has(k)) titleGroups.set(k, { label: title, uids: [] });
+          titleGroups.get(k).uids.push(uid);
+        });
+
+        const dupes = [];
+        titleGroups.forEach(g => {
+          if (g.uids.length > 1) {
+            dupes.push(`<strong>${esc(g.label)}</strong> <span class="muted">— ${g.uids.map(esc).join(", ")}</span>`);
+          }
+        });
+
+        // 3. Orphaned episode entries
+        const orphans = [];
+        Object.keys(epStore).forEach(uid => {
+          if (!mappedUids.has(str(uid).toLowerCase())) {
+            const count = (epStore[uid] && Array.isArray(epStore[uid].levels)) ? epStore[uid].levels.length : 0;
+            orphans.push(`<strong>${esc(uid)}</strong> <span class="muted">(${count} levels, not in wog_game_uid_map_v1)</span>`);
+          }
+        });
+
+        renderSection("bDupes", "listDupes", dupes);
+        renderSection("bNoDate", "listNoDate", noDate);
+        renderSection("bNoStatus", "listNoStatus", noStatus);
+        renderSection("bOrphans", "listOrphans", orphans);
+      }
+
+      document.getElementById("refreshBtn").addEventListener("click", scan);
+      scan();
+    })();
+  </script>
+</body>
+</html>
