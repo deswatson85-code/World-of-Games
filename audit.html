@@ -161,16 +161,33 @@
       scan();
     })();
     function cleanDuplicateEpisodeUids() {
+  const s = v => String(v == null ? "" : v).trim();
+  const safeParse = (key, fallback) => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      console.warn("Failed parsing localStorage key:", key, e);
+      return fallback;
+    }
+  };
+
   try {
     const epKey = "wog_episode_tracker_v1";
     const mapKey = "wog_game_uid_map_v1";
-    const epStore = JSON.parse(localStorage.getItem(epKey) || "{}");
-    const uidMap = JSON.parse(localStorage.getItem(mapKey) || "{}");
+    const epStore = safeParse(epKey, {});
+    const uidMap = safeParse(mapKey, {});
+
+    if (!epStore || typeof epStore !== "object") {
+      alert("Episode tracker store is empty or invalid.");
+      return;
+    }
 
     const uidToTitle = new Map();
-    Object.entries(uidMap).forEach(([compKey, uid]) => {
-      const u = str(uid).toLowerCase();
-      const parts = compKey.split("::").map(str);
+    Object.entries(uidMap || {}).forEach(([compKey, uid]) => {
+      const u = s(uid).toLowerCase();
+      if (!u) return;
+      const parts = String(compKey).split("::").map(s);
       const yearIdx = parts.findIndex(p => /^(19\d{2}|20\d{2})$/.test(p));
       const title = parts.find((p, i) => i !== yearIdx && p && !/^\d+$/.test(p)) || compKey;
       uidToTitle.set(u, title);
@@ -178,7 +195,7 @@
 
     const groups = new Map();
     Object.keys(epStore).forEach(uid => {
-      const title = uidToTitle.get(str(uid).toLowerCase());
+      const title = uidToTitle.get(s(uid).toLowerCase());
       if (!title) return;
       const key = title.toLowerCase();
       if (!groups.has(key)) groups.set(key, []);
@@ -203,14 +220,16 @@
       keepEntry.levels = Array.isArray(keepEntry.levels) ? keepEntry.levels : [];
 
       const existingTitles = new Set(
-        keepEntry.levels.map(l => str(l?.title || l?.name || l).toLowerCase()).filter(Boolean)
+        keepEntry.levels
+          .map(l => s(typeof l === "string" ? l : (l?.title || l?.name || "")).toLowerCase())
+          .filter(Boolean)
       );
 
       uids.slice(1).forEach(dupUid => {
         const dupEntry = epStore[dupUid];
         if (Array.isArray(dupEntry?.levels)) {
           dupEntry.levels.forEach(l => {
-            const name = str(l?.title || l?.name || l).toLowerCase();
+            const name = s(typeof l === "string" ? l : (l?.title || l?.name || "")).toLowerCase();
             if (name && !existingTitles.has(name)) {
               keepEntry.levels.push(l);
               existingTitles.add(name);
@@ -220,7 +239,6 @@
         delete epStore[dupUid];
         removedCount++;
 
-        // Clean stale uidMap pointers to the removed UID
         Object.keys(uidMap).forEach(k => {
           if (uidMap[k] === dupUid) uidMap[k] = keepUid;
         });
@@ -243,12 +261,9 @@
     if (typeof scan === "function") scan();
   } catch (err) {
     console.error("cleanDuplicateEpisodeUids failed:", err);
-    alert("Could not clean duplicates — check DevTools Console.");
+    alert(`Could not clean duplicates: ${err.message || err}`);
   }
 }
-
-const cleanBtn = document.getElementById("cleanDupesBtn");
-if (cleanBtn) cleanBtn.addEventListener("click", cleanDuplicateEpisodeUids);
   </script>
 </body>
 </html>
