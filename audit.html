@@ -72,198 +72,191 @@
       <div id="listOrphans"></div>
     </section>
   </div>
+<script>
+  (function () {
+    const str = v => String(v == null ? "" : v).trim();
+    const esc = v => str(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 
-  <script>
-    (function () {
-      const str = v => String(v == null ? "" : v).trim();
-      const esc = v => str(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-
-      function renderSection(badgeId, listId, items) {
-        const badge = document.getElementById(badgeId);
-        const box = document.getElementById(listId);
-        badge.textContent = items.length;
-        badge.className = items.length === 0 ? "badge ok" : "badge";
-        if (!items.length) {
-          box.innerHTML = `<div class="ok-msg">All clean — no issues found.</div>`;
-          return;
-        }
-        box.innerHTML = `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+    function safeParse(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        console.warn("Failed parsing localStorage key:", key, e);
+        return fallback;
       }
+    }
 
-      function scan() {
-        const gamesRaw = JSON.parse(localStorage.getItem("worldOfGamesData") || "[]");
-        const games = (Array.isArray(gamesRaw) ? gamesRaw : gamesRaw.games || []).filter(Array.isArray);
-        const epStore = JSON.parse(localStorage.getItem("wog_episode_tracker_v1") || "{}");
-        const uidMap = JSON.parse(localStorage.getItem("wog_game_uid_map_v1") || "{}");
+    function renderSection(badgeId, listId, items) {
+      const badge = document.getElementById(badgeId);
+      const box = document.getElementById(listId);
+      badge.textContent = items.length;
+      badge.className = items.length === 0 ? "badge ok" : "badge";
+      if (!items.length) {
+        box.innerHTML = `<div class="ok-msg">All clean — no issues found.</div>`;
+        return;
+      }
+      box.innerHTML = `<ul>${items.map(i => `<li>${i}</li>`).join("")}</ul>`;
+    }
 
-        // 1. Status vs Date mismatches
-        const noDate = [];
-        const noStatus = [];
-        games.forEach(r => {
-          const title = str(r[1]) || "Untitled";
-          const plat = str(r[7]) || "—";
-          const d = str(r[8]);
-          const hasDate = d && d !== "—" && d !== "-" && d !== "0";
-          const isComp = str(r[11]).toLowerCase() === "completed";
+    function parseTitleFromCompKey(compKey) {
+      const parts = String(compKey).split("::").map(str);
+      const yearIdx = parts.findIndex(p => /^(19\d{2}|20\d{2})$/.test(p));
+      return parts.find((p, i) => i !== yearIdx && p && !/^\d+$/.test(p)) || compKey;
+    }
 
-          if (isComp && !hasDate) {
-            noDate.push(`<strong>${esc(title)}</strong> <span class="muted">(${esc(plat)})</span>`);
-          } else if (hasDate && !isComp) {
-            noStatus.push(`<strong>${esc(title)}</strong> <span class="muted">(${esc(plat)} · Date: ${esc(d)} · Status: ${esc(r[11] || "blank")})</span>`);
-          }
-        });
+    function scan() {
+      const gamesRaw = safeParse("worldOfGamesData", []);
+      const games = (Array.isArray(gamesRaw) ? gamesRaw : gamesRaw.games || []).filter(Array.isArray);
+      const epStore = safeParse("wog_episode_tracker_v1", {});
+      const uidMap = safeParse("wog_game_uid_map_v1", {});
 
-        // 2. Duplicate UIDs resolving to the same title
+      const noDate = [];
+      const noStatus = [];
+      games.forEach(r => {
+        const title = str(r[1]) || "Untitled";
+        const plat = str(r[7]) || "—";
+        const d = str(r[8]);
+        const hasDate = d && d !== "—" && d !== "-" && d !== "0";
+        const isComp = str(r[11]).toLowerCase() === "completed";
+
+        if (isComp && !hasDate) {
+          noDate.push(`<strong>${esc(title)}</strong> <span class="muted">(${esc(plat)})</span>`);
+        } else if (hasDate && !isComp) {
+          noStatus.push(`<strong>${esc(title)}</strong> <span class="muted">(${esc(plat)} · Date: ${esc(d)} · Status: ${esc(r[11] || "blank")})</span>`);
+        }
+      });
+
+      const uidToTitle = new Map();
+      const mappedUids = new Set();
+      Object.entries(uidMap).forEach(([compKey, uid]) => {
+        const u = str(uid).toLowerCase();
+        if (!u) return;
+        mappedUids.add(u);
+        uidToTitle.set(u, parseTitleFromCompKey(compKey));
+      });
+
+      const titleGroups = new Map();
+      Object.keys(epStore).forEach(uid => {
+        const title = uidToTitle.get(str(uid).toLowerCase());
+        if (!title) return;
+        const k = title.toLowerCase();
+        if (!titleGroups.has(k)) titleGroups.set(k, { label: title, uids: [] });
+        titleGroups.get(k).uids.push(uid);
+      });
+
+      const dupes = [];
+      titleGroups.forEach(g => {
+        if (g.uids.length > 1) {
+          dupes.push(`<strong>${esc(g.label)}</strong> <span class="muted">— ${g.uids.map(esc).join(", ")}</span>`);
+        }
+      });
+
+      const orphans = [];
+      Object.keys(epStore).forEach(uid => {
+        if (!mappedUids.has(str(uid).toLowerCase())) {
+          const count = (epStore[uid] && Array.isArray(epStore[uid].levels)) ? epStore[uid].levels.length : 0;
+          orphans.push(`<strong>${esc(uid)}</strong> <span class="muted">(${count} levels, not in wog_game_uid_map_v1)</span>`);
+        }
+      });
+
+      renderSection("bDupes", "listDupes", dupes);
+      renderSection("bNoDate", "listNoDate", noDate);
+      renderSection("bNoStatus", "listNoStatus", noStatus);
+      renderSection("bOrphans", "listOrphans", orphans);
+    }
+
+    function cleanDuplicateEpisodeUids() {
+      try {
+        const epKey = "wog_episode_tracker_v1";
+        const mapKey = "wog_game_uid_map_v1";
+        const epStore = safeParse(epKey, {});
+        const uidMap = safeParse(mapKey, {});
+
         const uidToTitle = new Map();
-        const mappedUids = new Set();
         Object.entries(uidMap).forEach(([compKey, uid]) => {
           const u = str(uid).toLowerCase();
-          mappedUids.add(u);
-          const parts = compKey.split("::").map(str);
-          const yearIdx = parts.findIndex(p => /^(19\d{2}|20\d{2})$/.test(p));
-          const title = parts.find((p, i) => i !== yearIdx && p && !/^\d+$/.test(p)) || compKey;
-          uidToTitle.set(u, title);
+          if (!u) return;
+          uidToTitle.set(u, parseTitleFromCompKey(compKey));
         });
 
-        const titleGroups = new Map();
+        const groups = new Map();
         Object.keys(epStore).forEach(uid => {
-          const u = str(uid).toLowerCase();
-          const title = uidToTitle.get(u);
+          const title = uidToTitle.get(str(uid).toLowerCase());
           if (!title) return;
-          const k = title.toLowerCase();
-          if (!titleGroups.has(k)) titleGroups.set(k, { label: title, uids: [] });
-          titleGroups.get(k).uids.push(uid);
+          const key = title.toLowerCase();
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(uid);
         });
 
-        const dupes = [];
-        titleGroups.forEach(g => {
-          if (g.uids.length > 1) {
-            dupes.push(`<strong>${esc(g.label)}</strong> <span class="muted">— ${g.uids.map(esc).join(", ")}</span>`);
-          }
-        });
+        let removedCount = 0;
 
-        // 3. Orphaned episode entries
-        const orphans = [];
-        Object.keys(epStore).forEach(uid => {
-          if (!mappedUids.has(str(uid).toLowerCase())) {
-            const count = (epStore[uid] && Array.isArray(epStore[uid].levels)) ? epStore[uid].levels.length : 0;
-            orphans.push(`<strong>${esc(uid)}</strong> <span class="muted">(${count} levels, not in wog_game_uid_map_v1)</span>`);
-          }
-        });
+        groups.forEach(uids => {
+          if (uids.length <= 1) return;
 
-        renderSection("bDupes", "listDupes", dupes);
-        renderSection("bNoDate", "listNoDate", noDate);
-        renderSection("bNoStatus", "listNoStatus", noStatus);
-        renderSection("bOrphans", "listOrphans", orphans);
-      }
-
-      document.getElementById("refreshBtn").addEventListener("click", scan);
-      scan();
-    })();
-    function cleanDuplicateEpisodeUids() {
-  const s = v => String(v == null ? "" : v).trim();
-  const safeParse = (key, fallback) => {
-    try {
-      const raw = localStorage.getItem(key);
-      return raw ? JSON.parse(raw) : fallback;
-    } catch (e) {
-      console.warn("Failed parsing localStorage key:", key, e);
-      return fallback;
-    }
-  };
-
-  try {
-    const epKey = "wog_episode_tracker_v1";
-    const mapKey = "wog_game_uid_map_v1";
-    const epStore = safeParse(epKey, {});
-    const uidMap = safeParse(mapKey, {});
-
-    if (!epStore || typeof epStore !== "object") {
-      alert("Episode tracker store is empty or invalid.");
-      return;
-    }
-
-    const uidToTitle = new Map();
-    Object.entries(uidMap || {}).forEach(([compKey, uid]) => {
-      const u = s(uid).toLowerCase();
-      if (!u) return;
-      const parts = String(compKey).split("::").map(s);
-      const yearIdx = parts.findIndex(p => /^(19\d{2}|20\d{2})$/.test(p));
-      const title = parts.find((p, i) => i !== yearIdx && p && !/^\d+$/.test(p)) || compKey;
-      uidToTitle.set(u, title);
-    });
-
-    const groups = new Map();
-    Object.keys(epStore).forEach(uid => {
-      const title = uidToTitle.get(s(uid).toLowerCase());
-      if (!title) return;
-      const key = title.toLowerCase();
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(uid);
-    });
-
-    let removedCount = 0;
-
-    groups.forEach(uids => {
-      if (uids.length <= 1) return;
-
-      uids.sort((a, b) => {
-        const la = Array.isArray(epStore[a]?.levels) ? epStore[a].levels : [];
-        const lb = Array.isArray(epStore[b]?.levels) ? epStore[b].levels : [];
-        const doneA = la.filter(l => l && (l.status === "completed" || l.completed === true)).length;
-        const doneB = lb.filter(l => l && (l.status === "completed" || l.completed === true)).length;
-        return (doneB - doneA) || (lb.length - la.length);
-      });
-
-      const keepUid = uids[0];
-      const keepEntry = epStore[keepUid] || { dateStarted: "", dateFinished: "", levels: [] };
-      keepEntry.levels = Array.isArray(keepEntry.levels) ? keepEntry.levels : [];
-
-      const existingTitles = new Set(
-        keepEntry.levels
-          .map(l => s(typeof l === "string" ? l : (l?.title || l?.name || "")).toLowerCase())
-          .filter(Boolean)
-      );
-
-      uids.slice(1).forEach(dupUid => {
-        const dupEntry = epStore[dupUid];
-        if (Array.isArray(dupEntry?.levels)) {
-          dupEntry.levels.forEach(l => {
-            const name = s(typeof l === "string" ? l : (l?.title || l?.name || "")).toLowerCase();
-            if (name && !existingTitles.has(name)) {
-              keepEntry.levels.push(l);
-              existingTitles.add(name);
-            }
+          uids.sort((a, b) => {
+            const la = Array.isArray(epStore[a]?.levels) ? epStore[a].levels : [];
+            const lb = Array.isArray(epStore[b]?.levels) ? epStore[b].levels : [];
+            const doneA = la.filter(l => l && (l.status === "completed" || l.completed === true)).length;
+            const doneB = lb.filter(l => l && (l.status === "completed" || l.completed === true)).length;
+            return (doneB - doneA) || (lb.length - la.length);
           });
-        }
-        delete epStore[dupUid];
-        removedCount++;
 
-        Object.keys(uidMap).forEach(k => {
-          if (uidMap[k] === dupUid) uidMap[k] = keepUid;
+          const keepUid = uids[0];
+          const keepEntry = epStore[keepUid] || { dateStarted: "", dateFinished: "", levels: [] };
+          keepEntry.levels = Array.isArray(keepEntry.levels) ? keepEntry.levels : [];
+
+          const existingTitles = new Set(
+            keepEntry.levels
+              .map(l => str(typeof l === "string" ? l : (l?.title || l?.name || "")).toLowerCase())
+              .filter(Boolean)
+          );
+
+          uids.slice(1).forEach(dupUid => {
+            const dupEntry = epStore[dupUid];
+            if (Array.isArray(dupEntry?.levels)) {
+              dupEntry.levels.forEach(l => {
+                const name = str(typeof l === "string" ? l : (l?.title || l?.name || "")).toLowerCase();
+                if (name && !existingTitles.has(name)) {
+                  keepEntry.levels.push(l);
+                  existingTitles.add(name);
+                }
+              });
+            }
+            delete epStore[dupUid];
+            removedCount++;
+
+            Object.keys(uidMap).forEach(k => {
+              if (uidMap[k] === dupUid) uidMap[k] = keepUid;
+            });
+          });
+
+          epStore[keepUid] = keepEntry;
         });
-      });
 
-      epStore[keepUid] = keepEntry;
-    });
+        if (removedCount === 0) {
+          alert("No duplicate episode UIDs to clean.");
+          return;
+        }
 
-    if (removedCount === 0) {
-      alert("No duplicate episode UIDs to clean.");
-      return;
+        if (!confirm(`Merge and remove ${removedCount} duplicate episode UID entry(s)?`)) {
+          return;
+        }
+
+        localStorage.setItem(epKey, JSON.stringify(epStore));
+        localStorage.setItem(mapKey, JSON.stringify(uidMap));
+        scan();
+      } catch (err) {
+        console.error("cleanDuplicateEpisodeUids failed:", err);
+        alert(`Could not clean duplicates: ${err.message || err}`);
+      }
     }
 
-    if (!confirm(`Merge and remove ${removedCount} duplicate episode UID entry(s)?`)) {
-      return;
-    }
-
-    localStorage.setItem(epKey, JSON.stringify(epStore));
-    localStorage.setItem(mapKey, JSON.stringify(uidMap));
-    if (typeof scan === "function") scan();
-  } catch (err) {
-    console.error("cleanDuplicateEpisodeUids failed:", err);
-    alert(`Could not clean duplicates: ${err.message || err}`);
-  }
-}
-  </script>
+    document.getElementById("refreshBtn").addEventListener("click", scan);
+    document.getElementById("cleanDupesBtn").addEventListener("click", cleanDuplicateEpisodeUids);
+    scan();
+  })();
+</script>
+  
 </body>
 </html>
